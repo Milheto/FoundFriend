@@ -1,7 +1,7 @@
 # FoundFriend: Site Externo
 
 Bot de pré-cadastro no WhatsApp (Node + Express + WhatsApp Cloud API).
-Por enquanto os dados ficam num banco **mockado em memória** ([src/db/mockDb.js](src/db/mockDb.js)), que depois será trocado pelas chamadas ao ServerJan.
+Os grupos e membros ficam no **PostgreSQL** ([src/db/pgDb.js](src/db/pgDb.js)), nas tabelas `foundfriend_groups` e `foundfriend_group_members`. Configure a conexão com as variáveis `PG*` do `.env` (veja `.env.example`).
 
 ## Estrutura
 
@@ -12,7 +12,8 @@ src/
   whatsapp/client.js   Envia mensagens pela Graph API
   bot/bot.js           Fluxo do bot (menu, criar/entrar/listar/sair de grupo)
   bot/sessions.js      Contexto da conversa por telefone (expira em 10 min)
-  db/mockDb.js         Banco falso em memória
+  bot/qr.js            QR code de retirada na recepção (JSON com code, name e phone)
+  db/pgDb.js           Acesso ao PostgreSQL (grupos e membros)
 scripts/chat.js        Simulador do bot no terminal
 ```
 
@@ -22,6 +23,8 @@ scripts/chat.js        Simulador do bot no terminal
 npm install
 npm run chat
 ```
+
+O simulador usa o mesmo banco PostgreSQL do `.env`, então os grupos criados nele ficam salvos de verdade.
 
 Use `/eu 5511988887777 Leo` para trocar de usuário e testar vários amigos no mesmo grupo.
 

@@ -1,9 +1,11 @@
 // Lógica do bot de pré-cadastro. Não sabe nada de WhatsApp:
 // recebe (telefone, nome, texto) e devolve a lista de mensagens de resposta.
+// Cada resposta é um texto (string) ou uma imagem ({ type: 'image', image, caption }).
 // Assim o mesmo código roda no webhook da Meta e no simulador de terminal (npm run chat).
 
-import * as db from '../db/mockDb.js';
+import * as db from '../db/pgDb.js';
 import { getSession, setStep, clearSession } from './sessions.js';
+import { receptionQr } from './qr.js';
 
 const STEPS = {
   MENU: 'MENU',
@@ -60,7 +62,7 @@ function welcome(name) {
 }
 
 function receptionReminder(code) {
-  return `📍 No dia do evento, informe o código *${code}* ou seu telefone na recepção para retirar o seu aparelho.`;
+  return `📍 No dia do evento, mostre o *QR code* abaixo na recepção (ou informe o código *${code}* ou seu telefone) para retirar o seu aparelho.`;
 }
 
 function backToMenu(phone) {
@@ -68,14 +70,20 @@ function backToMenu(phone) {
   return `O que deseja fazer agora?\n\n${menuText()}`;
 }
 
-// Encerra a conversa numa mensagem só; a próxima mensagem da pessoa recomeça pela saudação.
-// Com groupCode, inclui o lembrete de ir à recepção.
-function finish(phone, text, groupCode) {
+// Encerra a conversa; a próxima mensagem da pessoa recomeça pela saudação.
+// Com group, inclui o lembrete de ir à recepção e manda o QR code de retirada em seguida.
+async function finish(phone, text, group) {
   clearSession(phone);
   const parts = [text];
-  if (groupCode) parts.push(receptionReminder(groupCode));
+  if (group) parts.push(receptionReminder(group.code));
   parts.push('Qualquer problema, mande uma mensagem novamente.');
-  return [parts.join('\n\n')];
+  const replies = [parts.join('\n\n')];
+
+  if (group) {
+    const me = group.members.find((m) => m.phone === phone);
+    replies.push(await receptionQr({ code: group.code, name: me?.name, phone, groupName: group.name }));
+  }
+  return replies;
 }
 
 function formatMembers(group) {
@@ -147,7 +155,7 @@ async function handleGroupName(phone, input, name) {
   return finish(
     phone,
     `Grupo *${group.name}* criado com sucesso! ✅\nEsse é o código: *${group.code}*\n\n${inviteText(group.code)}`,
-    group.code
+    group
   );
 }
 
@@ -158,12 +166,12 @@ async function handleJoinCode(phone, input, name) {
     return [`Não encontrei o grupo *${db.normalizeCode(input)}*. Confira o código e envie de novo ${CANCEL_HINT}`];
   }
   if (!result.ok && result.error === 'ALREADY_MEMBER') {
-    return finish(phone, `Você já faz parte do grupo *${result.group.name}*.`, result.group.code);
+    return finish(phone, `Você já faz parte do grupo *${result.group.name}*.`, result.group);
   }
   return finish(
     phone,
     `Você entrou no grupo *${result.group.name}* com sucesso! ✅ (${result.group.members.length} membro(s))`,
-    result.group.code
+    result.group
   );
 }
 
@@ -180,7 +188,7 @@ async function handleListCode(phone, input) {
   return finish(
     phone,
     `👥 *${group.name}* (${group.code})\n\n${formatMembers(group)}\n\n${inviteText(group.code)}`,
-    group.code
+    group
   );
 }
 

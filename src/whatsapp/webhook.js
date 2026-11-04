@@ -3,7 +3,7 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
 import { handleMessage } from '../bot/bot.js';
-import { sendText, markAsRead } from './client.js';
+import { sendText, sendImage, markAsRead } from './client.js';
 
 const { WHATSAPP_VERIFY_TOKEN, META_APP_SECRET } = process.env;
 
@@ -65,8 +65,13 @@ async function processMessage(message, profileName) {
 
   // Envia em sequência para manter a ordem no WhatsApp
   for (const reply of replies) {
-    await sendText(phone, reply);
-    console.log(`-> ${phone}: ${reply.split('\n')[0]}`);
+    if (typeof reply === 'string') {
+      await sendText(phone, reply);
+      console.log(`-> ${phone}: ${reply.split('\n')[0]}`);
+    } else if (reply.type === 'image') {
+      await sendImage(phone, reply.image, reply.caption);
+      console.log(`-> ${phone}: [imagem] ${reply.caption.split('\n')[0]}`);
+    }
   }
 }
 
