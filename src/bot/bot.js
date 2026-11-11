@@ -13,6 +13,18 @@ const STEPS = {
   AWAIT_JOIN_CODE: 'AWAIT_JOIN_CODE',
   AWAIT_LIST_CODE: 'AWAIT_LIST_CODE',
   AWAIT_LEAVE_CODE: 'AWAIT_LEAVE_CODE',
+  AWAIT_CPF: 'AWAIT_CPF',
+};
+
+// Opções do menu que mexem com grupos: exigem que o número esteja vinculado a um cliente
+const GROUP_OPTIONS = ['1', '2', '3', '4'];
+
+// Passo de cada pergunta de código, para retomar depois que o CPF for informado
+const STEP_OPTION = {
+  [STEPS.AWAIT_GROUP_NAME]: '1',
+  [STEPS.AWAIT_JOIN_CODE]: '2',
+  [STEPS.AWAIT_LIST_CODE]: '3',
+  [STEPS.AWAIT_LEAVE_CODE]: '4',
 };
 
 const CANCEL_WORDS = ['0', 'menu', 'voltar', 'cancelar', 'sair do menu'];
@@ -90,12 +102,40 @@ function formatMembers(group) {
   return group.members.map((m, i) => `${i + 1}. ${m.name}`).join('\n');
 }
 
+// pending: o que a pessoa queria fazer ({ option: '1' } ou { joinCode: 'ABC123' })
+function askCpf(phone, pending) {
+  setStep(phone, STEPS.AWAIT_CPF, pending);
+  return [
+    `Para usar o FoundFriend, preciso do seu *CPF* (só números). Ele identifica você na recepção. ${CANCEL_HINT}`,
+  ];
+}
+
+async function handleCpf(phone, input, name, pending) {
+  // Grava só os dígitos, igual aos CPFs que já estão em clientes
+  const cpf = input.replace(/\D/g, '');
+  if (!cpf) return [`Envie o seu CPF ${CANCEL_HINT}`];
+
+  const result = await db.linkCliente({ phone, name, cpf });
+  if (!result.ok && result.error === 'CPF_IN_USE') {
+    return [`Esse CPF já está vinculado a outro número de WhatsApp. Envie outro CPF ou procure a recepção ${CANCEL_HINT}`];
+  }
+
+  const { cliente } = result;
+  if (pending?.joinCode) return handleJoinCode(phone, pending.joinCode, cliente);
+  setStep(phone, STEPS.MENU);
+  return handleMenu(phone, pending?.option, name);
+}
+
 export async function handleMessage({ phone, name, text }) {
   const input = (text ?? '').trim();
   const session = getSession(phone);
 
   const joinCommand = input.replace(/[*_~]/g, '').match(JOIN_COMMAND);
-  if (joinCommand) return handleJoinCode(phone, joinCommand[1], name);
+  if (joinCommand) {
+    const cliente = await db.findClienteByPhone(phone);
+    if (!cliente) return askCpf(phone, { joinCode: joinCommand[1] });
+    return handleJoinCode(phone, joinCommand[1], cliente);
+  }
 
   // Primeira mensagem (ou sessão expirada): sempre começa pela saudação
   if (!session) {
@@ -107,26 +147,36 @@ export async function handleMessage({ phone, name, text }) {
     return [`Operação cancelada.\n\n${backToMenu(phone)}`];
   }
 
+  if (session.step === STEPS.MENU) return handleMenu(phone, input, name);
+  if (session.step === STEPS.AWAIT_CPF) return handleCpf(phone, input, name, session.data);
+
+  // Os demais passos mexem com grupos: precisam do cliente vinculado a este número
+  if (!(session.step in STEP_OPTION)) {
+    clearSession(phone);
+    return [welcome(name)];
+  }
+  const cliente = await db.findClienteByPhone(phone);
+  if (!cliente) return askCpf(phone, { option: STEP_OPTION[session.step] });
+
   switch (session.step) {
-    case STEPS.MENU:
-      return handleMenu(phone, input, name);
     case STEPS.AWAIT_GROUP_NAME:
-      return handleGroupName(phone, input, name);
+      return handleGroupName(phone, input, cliente);
     case STEPS.AWAIT_JOIN_CODE:
-      return handleJoinCode(phone, input, name);
+      return handleJoinCode(phone, input, cliente);
     case STEPS.AWAIT_LIST_CODE:
-      return handleListCode(phone, input);
+      return handleListCode(phone, input, cliente);
     case STEPS.AWAIT_LEAVE_CODE:
-      return handleLeaveCode(phone, input);
-    default:
-      clearSession(phone);
-      return [welcome(name)];
+      return handleLeaveCode(phone, input, cliente);
   }
 }
 
 const CANCEL_HINT = '_(digite 0 para voltar ao menu)_';
 
-function handleMenu(phone, input, name) {
+async function handleMenu(phone, input, name) {
+  if (GROUP_OPTIONS.includes(input) && !(await db.findClienteByPhone(phone))) {
+    return askCpf(phone, { option: input });
+  }
+
   switch (input) {
     case '1':
       setStep(phone, STEPS.AWAIT_GROUP_NAME);
@@ -145,13 +195,13 @@ function handleMenu(phone, input, name) {
   }
 }
 
-async function handleGroupName(phone, input, name) {
+async function handleGroupName(phone, input, cliente) {
   if (!input) return ['Envie o nome do grupo em texto.'];
   if (input.length > MAX_GROUP_NAME) {
     return [`O nome pode ter no máximo ${MAX_GROUP_NAME} caracteres. Tente outro:`];
   }
 
-  const { group } = await db.createGroup({ name: input, owner: { phone, name } });
+  const { group } = await db.createGroup({ name: input, clienteId: cliente.id });
   return finish(
     phone,
     `Grupo *${group.name}* criado com sucesso! ✅\nEsse é o código: *${group.code}*\n\n${inviteText(group.code)}`,
@@ -159,8 +209,8 @@ async function handleGroupName(phone, input, name) {
   );
 }
 
-async function handleJoinCode(phone, input, name) {
-  const result = await db.joinGroup({ code: input, member: { phone, name } });
+async function handleJoinCode(phone, input, cliente) {
+  const result = await db.joinGroup({ code: input, clienteId: cliente.id });
 
   if (!result.ok && result.error === 'NOT_FOUND') {
     return [`Não encontrei o grupo *${db.normalizeCode(input)}*. Confira o código e envie de novo ${CANCEL_HINT}`];
@@ -175,8 +225,8 @@ async function handleJoinCode(phone, input, name) {
   );
 }
 
-async function handleListCode(phone, input) {
-  const result = await db.getGroup({ code: input, phone });
+async function handleListCode(phone, input, cliente) {
+  const result = await db.getGroup({ code: input, clienteId: cliente.id });
 
   if (!result.ok && result.error === 'NOT_FOUND') {
     return [`Não encontrei o grupo *${db.normalizeCode(input)}*. Confira o código e envie de novo ${CANCEL_HINT}`];
@@ -192,8 +242,8 @@ async function handleListCode(phone, input) {
   );
 }
 
-async function handleLeaveCode(phone, input) {
-  const result = await db.leaveGroup({ code: input, phone });
+async function handleLeaveCode(phone, input, cliente) {
+  const result = await db.leaveGroup({ code: input, clienteId: cliente.id });
 
   if (!result.ok && result.error === 'NOT_FOUND') {
     return [`Não encontrei o grupo *${db.normalizeCode(input)}*. Confira o código e envie de novo ${CANCEL_HINT}`];

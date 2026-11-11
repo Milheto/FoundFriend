@@ -3,7 +3,7 @@
 
 const SESSION_TTL_MS = 10 * 60 * 1000;
 
-const sessions = new Map(); // phone -> { step, updatedAt }
+const sessions = new Map(); // phone -> { step, data, updatedAt }
 
 export function getSession(phone) {
   const session = sessions.get(phone);
@@ -15,8 +15,9 @@ export function getSession(phone) {
   return session;
 }
 
-export function setStep(phone, step) {
-  sessions.set(phone, { step, updatedAt: Date.now() });
+// data: informação extra do passo (ex.: a ação que espera o CPF ser informado)
+export function setStep(phone, step, data = null) {
+  sessions.set(phone, { step, data, updatedAt: Date.now() });
 }
 
 export function clearSession(phone) {
