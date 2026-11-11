@@ -1,0 +1,26 @@
+<tr>
+  <td>F4966D</td>
+  <td>
+    <form method="POST" action="https://SEU-N8N/webhook/admin/acao">
+      <input type="hidden" name="acao" value="editar_grupo">
+      <input type="hidden" name="code" value="F4966D">
+      <input name="nome" value="Thales e Amigos">
+      <button>Salvar</button>
+    </form>
+  </td>
+  <td>
+    <form method="POST" action="https://SEU-N8N/webhook/admin/acao">
+      <input type="hidden" name="acao" value="adicionar_membro">
+      <input type="hidden" name="code" value="F4966D">
+      <input name="cpf" placeholder="CPF do membro">
+      <button>Adicionar</button>
+    </form>
+  </td>
+  <td>
+    <form method="POST" action="https://SEU-N8N/webhook/admin/acao">
+      <input type="hidden" name="acao" value="excluir_grupo">
+      <input type="hidden" name="code" value="F4966D">
+      <button onclick="return confirm('Excluir o grupo e todos os membros?')">Excluir</button>
+    </form>
+  </td>
+</tr>
