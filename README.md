@@ -244,10 +244,9 @@ FoundFriend/
 ├── docs/
 │   ├── arquitetura.md      # como os componentes se comunicam
 │   └── img/                # fotos do aparelho, telas, dashboard e esquemáticos
-├── firmware/               # código do ESP32 (aparelho e estação base)
-│   ├── src/
-│   └── include/
-│       └── secrets.example.h
+├── firmware/               # código do ESP32
+│   ├── aparelho/           # firmware principal (telas, GPS, LoRa, MQTT)
+│   └── teste-mapa/         # teste do mapa no e-paper + imagens do mapa
 ├── n8n/
 │   └── workflows/          # Usuario.json e Admin.json (exportados sem pinData)
 ├── node-red/
@@ -300,7 +299,7 @@ Acesse `http://localhost:3000`.
 
 ## Segurança e privacidade
 
-- **Nenhuma senha ou token no repositório:** as credenciais ficam no `.env` e no `secrets.h` (ambos no `.gitignore`) e no cofre de credenciais do n8n. Cada componente tem um arquivo de exemplo (`.env.example`, `secrets.example.h`) sem valores reais.
+- **Nenhuma senha ou token no repositório:** as credenciais do site ficam no `.env` (no `.gitignore`, com o modelo `.env.example` sem valores reais), as do bot ficam no cofre de credenciais do n8n, e o firmware vai para o repositório só com placeholders (`SENHA_WIFI`, `SENHA_MQTT`).
 - **Workflows exportados sem `pinData`**, que pode conter nomes e telefones reais.
 - **CPF e telefone são dados pessoais (LGPD):** os testes usam CPFs fictícios, e o QR code carrega só `id|código`, nunca o CPF.
 - **SQL parametrizado** em todas as consultas, e nomes vindos do WhatsApp são escapados antes de aparecer no HTML do site.
