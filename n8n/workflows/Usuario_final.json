@@ -1,0 +1,2862 @@
+{
+  "name": "Usuario",
+  "nodes": [
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "b8c976fc-e093-4559-8d7f-2b5d05c35fab",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1360,
+        1296
+      ],
+      "id": "fbf89219-d47c-463d-848c-3458ed51ae52",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.estado }}",
+                    "rightValue": "menu",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "8e520ce7-12ff-4717-8cdd-fef556ba7e1e"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "menu"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "b8527b2a-a718-4cf9-a6df-5f26fbc232fe",
+                    "leftValue": "={{ $json.estado }}",
+                    "rightValue": "espera_criar_nome",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Criar grupo"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "e7468392-4393-4286-bd76-bc1ad34e836f",
+                    "leftValue": "={{ $json.estado }}",
+                    "rightValue": "espera_entrar_codigo",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Entrar Grupo"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "f08dcda8-1c7b-4a19-bd1a-ecc7847d1bcb",
+                    "leftValue": "={{ $json.estado }}",
+                    "rightValue": "espera_sair_codigo",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Sair Grupo"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "ab7ddcf9-f74b-45ef-9f52-3a9bdd055f35",
+                    "leftValue": "={{ $json.estado }}",
+                    "rightValue": "aguardando_cpf",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "CPF"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        1648,
+        1072
+      ],
+      "id": "180f1569-6305-4115-9cfb-c91ff944c502",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "5Bia5cPds3lkdM6V",
+          "mode": "list",
+          "cachedResultName": "conversas",
+          "cachedResultUrl": "/projects/l5BgnmaowjAYlMOc/datatables/5Bia5cPds3lkdM6V"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "usuario": "={{ $('When chat message received').item.json.sessionId }}",
+            "estado": "aguardando_cpf"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "usuario",
+              "displayName": "usuario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nome",
+              "displayName": "nome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "cpf",
+              "displayName": "cpf",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "client_id",
+              "displayName": "client_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1088,
+        1552
+      ],
+      "id": "a04f82bc-01c0-4f08-8a5b-b719220889eb",
+      "name": "Insert row"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('When chat message received').item.json.chatInput }}",
+                    "rightValue": "1",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "e6492114-9e06-46f6-aefc-790301563137"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "criar_grupo"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "199f51c9-5072-48ed-b28d-8b639f0d07e1",
+                    "leftValue": "={{ $('When chat message received').item.json.chatInput }}",
+                    "rightValue": "2",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "entrar_grupo"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "805871da-3131-4a71-b8d9-fb2746cc2c3d",
+                    "leftValue": "={{ $('When chat message received').item.json.chatInput }}",
+                    "rightValue": "3",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "lista_grupo"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "d4baa08a-3412-4559-b2b9-18aff27d3035",
+                    "leftValue": "={{ $('When chat message received').item.json.chatInput }}",
+                    "rightValue": "4",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "sair_grupo"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        1920,
+        384
+      ],
+      "id": "f514838f-c156-4e21-8210-1d19fd57cdde",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "5Bia5cPds3lkdM6V",
+          "mode": "list",
+          "cachedResultName": "conversas",
+          "cachedResultUrl": "/projects/l5BgnmaowjAYlMOc/datatables/5Bia5cPds3lkdM6V"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "usuario",
+              "keyValue": "={{ $('Pega usuario').item.json.usuario }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "estado": "espera_entrar_codigo"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "usuario",
+              "displayName": "usuario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nome",
+              "displayName": "nome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "cpf",
+              "displayName": "cpf",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2288,
+        288
+      ],
+      "id": "b06fac24-fa93-442e-a6d5-b46024018321",
+      "name": "Atualiza estado Esperando codigo entrar"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "5Bia5cPds3lkdM6V",
+          "mode": "list",
+          "cachedResultName": "conversas",
+          "cachedResultUrl": "/projects/l5BgnmaowjAYlMOc/datatables/5Bia5cPds3lkdM6V"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "usuario",
+              "keyValue": "={{ $('Pega usuario').item.json.usuario }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "estado": "espera_sair_codigo"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "usuario",
+              "displayName": "usuario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nome",
+              "displayName": "nome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "cpf",
+              "displayName": "cpf",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2320,
+        608
+      ],
+      "id": "21292bd6-946c-484c-bf8a-bc73177b7a73",
+      "name": "Atualiza estado Esperando Codigo Sair"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "5Bia5cPds3lkdM6V",
+          "mode": "list",
+          "cachedResultName": "conversas",
+          "cachedResultUrl": "/projects/l5BgnmaowjAYlMOc/datatables/5Bia5cPds3lkdM6V"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "usuario",
+              "keyValue": "={{ $('Pega usuario').item.json.usuario }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "estado": "espera_criar_nome"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "usuario",
+              "displayName": "usuario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nome",
+              "displayName": "nome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "cpf",
+              "displayName": "cpf",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2288,
+        128
+      ],
+      "id": "1464ea36-6275-49c7-bc99-294006b7604e",
+      "name": "Atualiza estado Esperando Nome Criar"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "5Bia5cPds3lkdM6V",
+          "mode": "list",
+          "cachedResultName": "conversas",
+          "cachedResultUrl": "/projects/l5BgnmaowjAYlMOc/datatables/5Bia5cPds3lkdM6V"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "usuario",
+              "keyValue": "={{ $('When chat message received').item.json.sessionId }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        1296
+      ],
+      "id": "13f0dbfc-84e7-4200-99de-353875f4c438",
+      "name": "Pega usuario",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c158b2c2-d60b-4ee6-b3c5-ea668073b375",
+              "leftValue": "={{ $('When chat message received').item.json.chatInput.replace(/\\D/g, '') }}",
+              "rightValue": "^\\d{11}$",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1840,
+        1728
+      ],
+      "id": "aa9de7d4-0b62-489c-97c5-9cbfab15444b",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "5Bia5cPds3lkdM6V",
+          "mode": "list",
+          "cachedResultName": "conversas",
+          "cachedResultUrl": "/projects/l5BgnmaowjAYlMOc/datatables/5Bia5cPds3lkdM6V"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "usuario",
+              "keyValue": "={{ $('Pega usuario').item.json.usuario }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "estado": "menu",
+            "cpf": "={{ $('When chat message received').item.json.chatInput.replace(/\\D/g, '') }}",
+            "client_id": "={{ $json.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "usuario",
+              "displayName": "usuario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nome",
+              "displayName": "nome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "cpf",
+              "displayName": "cpf",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "client_id",
+              "displayName": "client_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2464,
+        1728
+      ],
+      "id": "31e2f586-a0ab-4386-8f75-059d326c2d83",
+      "name": "Atualiza estado Ja pegou cpf"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "     INSERT INTO clientes (nome, cpf, celular)\n     VALUES ($1, $2, $3)\n     ON CONFLICT (cpf) DO UPDATE SET cpf = EXCLUDED.cpf\n     RETURNING id;",
+        "options": {
+          "queryReplacement": "={{ [ $('When chat message received').item.json.nome, $('When chat message received').item.json.chatInput.replace(/\\D/g, ''), $('When chat message received').item.json.sessionId ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        2240,
+        1728
+      ],
+      "id": "48953fc0-b8e6-4eca-af4b-7a354ffe26d3",
+      "name": "Cadastra Clientes",
+      "credentials": {
+        "postgres": {
+          "id": "CJ4QcZv5EQ4trPSX",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO foundfriend_group_members (group_code, cliente_id)\nVALUES ($1, $2);",
+        "options": {
+          "queryReplacement": "={{ [ $json.code, $('Pega usuario').item.json.client_id ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        2208,
+        912
+      ],
+      "id": "ecaaecd5-d9c6-405c-8788-154482d17282",
+      "name": "Adiciona Dono no Grupo",
+      "credentials": {
+        "postgres": {
+          "id": "CJ4QcZv5EQ4trPSX",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "5Bia5cPds3lkdM6V",
+          "mode": "list",
+          "cachedResultName": "conversas",
+          "cachedResultUrl": "/projects/l5BgnmaowjAYlMOc/datatables/5Bia5cPds3lkdM6V"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "usuario",
+              "keyValue": "={{ $('Pega usuario').item.json.usuario }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "estado": "menu"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "usuario",
+              "displayName": "usuario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nome",
+              "displayName": "nome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "cpf",
+              "displayName": "cpf",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "client_id",
+              "displayName": "client_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2464,
+        912
+      ],
+      "id": "7858d504-675d-4afc-8789-10d906dcf831",
+      "name": "Criou grupo"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO foundfriend_groups (code, name, owner_cliente_id)\nVALUES (upper(substr(md5(random()::text), 1, 6)), $1, $2)\nRETURNING code, name;",
+        "options": {
+          "queryReplacement": "={{ [ $('When chat message received').item.json.chatInput, $('Pega usuario').item.json.client_id ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1968,
+        912
+      ],
+      "id": "eef1be1d-e695-4e57-9ea4-58c8d5d89963",
+      "name": "Cria grupo",
+      "credentials": {
+        "postgres": {
+          "id": "CJ4QcZv5EQ4trPSX",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "5Bia5cPds3lkdM6V",
+          "mode": "list",
+          "cachedResultName": "conversas",
+          "cachedResultUrl": "/projects/l5BgnmaowjAYlMOc/datatables/5Bia5cPds3lkdM6V"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "usuario",
+              "keyValue": "={{ $('Pega usuario').item.json.usuario }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "estado": "menu"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "usuario",
+              "displayName": "usuario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nome",
+              "displayName": "nome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "cpf",
+              "displayName": "cpf",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "client_id",
+              "displayName": "client_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1952,
+        1088
+      ],
+      "id": "fbb2e6e2-9050-44a2-9e9f-14e9b919fea6",
+      "name": "Entrar grupo"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "373a135a-a2fe-40e1-9e48-c44571119aa3",
+              "leftValue": "={{ $('When chat message received').item.json.chatInput.trim().toUpperCase() }}",
+              "rightValue": "^[A-Z0-9]{6}$",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2176,
+        1088
+      ],
+      "id": "71c194a5-744a-45c0-a581-102ac51887b1",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "af68f13b-f63a-4471-9010-e2f5146a079f",
+              "leftValue": "={{ $json.code }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2656,
+        1088
+      ],
+      "id": "46a76700-f6b9-4ba9-b6af-bffbb18de9d6",
+      "name": "If3"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "27b41174-5930-40d7-8eb1-6d578db83acb",
+              "leftValue": "={{ $json.ja_membro }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2880,
+        992
+      ],
+      "id": "7ccc684e-b0cc-4b80-a34d-bc27e494974f",
+      "name": "If4"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO foundfriend_group_members (group_code, cliente_id)\nVALUES ($1, $2);",
+        "options": {
+          "queryReplacement": "={{ [ $('Busca grupo').item.json.code, $('Pega usuario').item.json.client_id ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        3200,
+        1104
+      ],
+      "id": "5213a1b6-44bc-4b94-92d4-390e85bb4a84",
+      "name": "Adiciona membro no grupo",
+      "credentials": {
+        "postgres": {
+          "id": "CJ4QcZv5EQ4trPSX",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT g.code, g.name,\n       EXISTS (\n         SELECT 1 FROM foundfriend_group_members m\n         WHERE m.group_code = g.code AND m.cliente_id = $2\n       ) AS ja_membro\nFROM foundfriend_groups g\nWHERE g.code = $1;",
+        "options": {
+          "queryReplacement": "={{ [ $('When chat message received').item.json.chatInput.trim().toUpperCase(), $('Pega usuario').item.json.client_id ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        2432,
+        1088
+      ],
+      "id": "8e3e7701-4956-4d26-8b67-2f31e2a36741",
+      "name": "Busca grupo",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "CJ4QcZv5EQ4trPSX",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "5Bia5cPds3lkdM6V",
+          "mode": "list",
+          "cachedResultName": "conversas",
+          "cachedResultUrl": "/projects/l5BgnmaowjAYlMOc/datatables/5Bia5cPds3lkdM6V"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "usuario",
+              "keyValue": "={{ $('Pega usuario').item.json.usuario }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "estado": "menu"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "usuario",
+              "displayName": "usuario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nome",
+              "displayName": "nome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "cpf",
+              "displayName": "cpf",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "client_id",
+              "displayName": "client_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2064,
+        1488
+      ],
+      "id": "435068af-edba-4daf-9b19-9f5f0c5ad71a",
+      "name": "Sair grupo"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "373a135a-a2fe-40e1-9e48-c44571119aa3",
+              "leftValue": "={{ $('When chat message received').item.json.chatInput.trim().toUpperCase() }}",
+              "rightValue": "^[A-Z0-9]{6}$",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2272,
+        1488
+      ],
+      "id": "10fd12bd-504c-40d2-a0a1-8c167f336e47",
+      "name": "If5"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT g.code, g.name,\n       (g.owner_cliente_id = $2) AS eh_dono,\n       EXISTS (\n         SELECT 1 FROM foundfriend_group_members m\n         WHERE m.group_code = g.code AND m.cliente_id = $2\n       ) AS eh_membro\nFROM foundfriend_groups g\nWHERE g.code = $1;",
+        "options": {
+          "queryReplacement": "={{ [ $('When chat message received').item.json.chatInput.trim().toUpperCase(), $('Pega usuario').item.json.client_id ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        2528,
+        1392
+      ],
+      "id": "bbb7ac8f-e28f-4f2a-9fe5-269cd8d26345",
+      "name": "Busca grupo sair",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "CJ4QcZv5EQ4trPSX",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "af68f13b-f63a-4471-9010-e2f5146a079f",
+              "leftValue": "={{ $json.code }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2752,
+        1376
+      ],
+      "id": "e01f0616-2ca8-4d4c-b4d0-0bbc38cb7c86",
+      "name": "If6"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "27b41174-5930-40d7-8eb1-6d578db83acb",
+              "leftValue": "={{ $json.eh_dono }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3040,
+        1408
+      ],
+      "id": "76bc9660-a43a-46d2-88eb-d978e84e9ba2",
+      "name": "If7"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "DELETE FROM foundfriend_groups\nWHERE code = $1 AND owner_cliente_id = $2;",
+        "options": {
+          "queryReplacement": "={{ [ $('Busca grupo sair').item.json.code, $('Pega usuario').item.json.client_id ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        3344,
+        1328
+      ],
+      "id": "200a79a9-0bd6-4d62-95bb-431beaa656e1",
+      "name": "Exclui grupo",
+      "credentials": {
+        "postgres": {
+          "id": "CJ4QcZv5EQ4trPSX",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "27b41174-5930-40d7-8eb1-6d578db83acb",
+              "leftValue": "={{ $('Busca grupo sair').item.json.eh_membro }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3312,
+        1488
+      ],
+      "id": "4e8d56ec-bc35-413e-a844-bec93b73ee8c",
+      "name": "If8"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "DELETE FROM foundfriend_group_members\nWHERE group_code = $1 AND cliente_id = $2;",
+        "options": {
+          "queryReplacement": "={{ [ $('Busca grupo sair').item.json.code, $('Pega usuario').item.json.client_id ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        3568,
+        1472
+      ],
+      "id": "45f22be9-0078-46dd-9718-42bb88e9b943",
+      "name": "Remove Membro",
+      "credentials": {
+        "postgres": {
+          "id": "CJ4QcZv5EQ4trPSX",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT count(*)::int AS total,\n       string_agg(\n         '• *' || g.name || '* (código ' || g.code || ')'\n         || CASE WHEN g.owner_cliente_id = $1 THEN ' 👑' ELSE '' END,\n         E'\\n' ORDER BY g.name\n       ) AS lista\nFROM foundfriend_groups g\nWHERE g.owner_cliente_id = $1\n   OR EXISTS (\n     SELECT 1 FROM foundfriend_group_members m\n     WHERE m.group_code = g.code AND m.cliente_id = $1\n   );",
+        "options": {
+          "queryReplacement": "={{ [ $('Pega usuario').item.json.client_id ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        2304,
+        464
+      ],
+      "id": "be8301a8-8f8c-4a36-a6f4-b0f1ac056797",
+      "name": "Lista grupo",
+      "credentials": {
+        "postgres": {
+          "id": "CJ4QcZv5EQ4trPSX",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "01400f64-ecc4-4e82-99cf-8d6c6bd501fc",
+              "leftValue": "={{ $json.total }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2528,
+        464
+      ],
+      "id": "de180c19-cb88-46f1-a5d1-9cf40b6262e6",
+      "name": "If9"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        1392
+      ],
+      "id": "cca77fc0-cf48-4fe0-8b07-a75d9e4e1fd1",
+      "name": "WhatsApp Trigger",
+      "webhookId": "72729e00-fc26-4c39-a287-515e3ab5bcd7",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "RvwaalAiwDVgH1FC",
+          "name": "WhatsApp OAuth account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        976,
+        848
+      ],
+      "id": "693ab343-c53e-4ed8-99d9-eb72da1e2352",
+      "name": "When clicking ‘Execute workflow’",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v25.0/1457704817422732/register",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{ \"messaging_product\": \"whatsapp\", \"pin\": \"123456\" }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1200,
+        848
+      ],
+      "id": "00d46637-85db-46a8-8df3-a70409ed58c1",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Q1QUgk5cyGtUFRRo",
+          "name": "Header Auth account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v25.0/1128612292983484/subscribed_apps",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1440,
+        848
+      ],
+      "id": "b339e58a-ef8f-44a6-ab6d-0fdd2772e5e2",
+      "name": "HTTP Request1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Q1QUgk5cyGtUFRRo",
+          "name": "Header Auth account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When chat message received').item.json.sessionId }}",
+        "textBody": "=Legal, vamos criar seu grupo! 🎉  Qual vai ser o *nome do grupo*?",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        2624,
+        0
+      ],
+      "id": "282d9cca-0c02-4561-aaae-6e296918cc6b",
+      "name": "Send message",
+      "webhookId": "78325e45-ae29-481b-848f-83e7daebb367",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When chat message received').item.json.sessionId }}",
+        "textBody": "Olá! 👋 Bem-vindo ao *FoundFriends*!  Aqui você faz seu pré-cadastro para o evento e já monta seu grupo de amigos, assim evita fila na entrada.  Para começar, digite seu *CPF* (só os números ou no formato 000.000.000-00).",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1312,
+        1712
+      ],
+      "id": "92652419-0ddd-4b51-8c54-ed1819024f9f",
+      "name": "Send message1",
+      "webhookId": "2b102b9e-e129-4a07-8ed5-a845eb41007b",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "452d75ea-dbf8-4112-a817-caeee6e7d75b",
+              "leftValue": "={{ $json.messages }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        208,
+        1392
+      ],
+      "id": "ccb3b235-ada3-441c-ac20-adf2462dc788",
+      "name": "If10"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c6950d64-1137-40cd-9484-43cad762c091",
+              "name": "sessionId",
+              "value": "={{ $json.messages[0].from }}",
+              "type": "string"
+            },
+            {
+              "id": "d76e897a-32a1-45d0-9246-fe3356348778",
+              "name": "chatInput",
+              "value": "={{ $json.messages[0].text?.body ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "68798be7-e4ca-4195-ae6e-6ca01aaf5d1d",
+              "name": "nome",
+              "value": "={{ $json.contacts[0].profile.name }}",
+              "type": "string"
+            },
+            {
+              "id": "c97ec79f-3689-4892-b651-c40de872fd1d",
+              "name": "tipo",
+              "value": "={{ $json.messages[0].type }}",
+              "type": "string"
+            },
+            {
+              "id": "f3d2652c-9fad-4b14-96b6-c4103b3cb4af",
+              "name": "imageId",
+              "value": "={{ $json.messages[0].image?.id ?? '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        432,
+        1248
+      ],
+      "id": "8a63ee8b-6677-4a8b-b82d-158089861777",
+      "name": "When chat message received"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When chat message received').item.json.sessionId }}",
+        "textBody": "=Para entrar em um grupo, peça o código para quem criou.  Digite o *código do grupo* (6 caracteres):",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        2656,
+        272
+      ],
+      "id": "a5b8b018-e62b-4fb0-baec-8970af5a3a0a",
+      "name": "Send message2",
+      "webhookId": "a13ccca1-90e5-45d0-bd2d-056aca36864d",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When chat message received').item.json.sessionId }}",
+        "textBody": "=📋 Seus grupos ({{ $json.total }}):    \n👑 = você é o dono \n{{ $json.lista }} \nO que você gostaria de fazer agora? \n1️⃣ Criar um grupo \n2️⃣ Entrar em um grupo \n3️⃣ Ver meus grupos \n4️⃣ Sair de um grupo ",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        3184,
+        288
+      ],
+      "id": "e71e0082-c895-495c-aa20-6ce6e127d512",
+      "name": "Send message3",
+      "webhookId": "ea30df0d-499c-4e62-a6b4-69ad2eab9702",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When chat message received').item.json.sessionId }}",
+        "textBody": "=Você ainda não faz parte de nenhum grupo. 🙂 Crie um grupo (opção 1) ou entre no grupo de um amigo (opção 2).  O que você gostaria de fazer agora? 1️⃣ Criar um grupo 2️⃣ Entrar em um grupo 3️⃣ Ver meus grupos 4️⃣ Sair de um grupo",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        3184,
+        480
+      ],
+      "id": "9c004bc8-f749-49ce-95a0-e78e8ee8211a",
+      "name": "Send message4",
+      "webhookId": "6f7ea4f4-80dc-4267-bfd3-0d90c39f3eec",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When chat message received').item.json.sessionId }}",
+        "textBody": "=Qual o *código do grupo* que você quer sair?\n\n_Lembrando: se você for o dono, o grupo será excluído para todos._",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        2640,
+        608
+      ],
+      "id": "c6e588f1-3ce2-4ba2-ace5-4638276516bf",
+      "name": "Send message5",
+      "webhookId": "2c2aa3e3-c112-45eb-bdc9-0f267f436660",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When chat message received').item.json.sessionId }}",
+        "messageType": "image",
+        "mediaLink": "=https://api.qrserver.com/v1/create-qr-code/?size=400x400&qzone=4&margin=10&ecc=M&data={{ encodeURIComponent($('Pega usuario').item.json.client_id + '|' + $('Cria grupo').item.json.code) }}",
+        "additionalFields": {
+          "mediaCaption": "=✅ Grupo *{{ $('Cria grupo').item.json.name }}* criado!\n\nCódigo do grupo: *{{ $('Cria grupo').item.json.code }}*\n\nEsse é o seu QR code de acesso. Apresente no balcão do evento.\n\nO que você gostaria de fazer agora?\n1️⃣ Criar um grupo\n2️⃣ Entrar em um grupo\n3️⃣ Ver meus grupos\n4️⃣ Sair de um grupo"
+        }
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        2672,
+        880
+      ],
+      "id": "542f1d75-dbfa-4a33-b3b9-e34eb7daa12e",
+      "name": "Send message6",
+      "webhookId": "dcc7392d-4824-43ac-879f-133ab5475f2a",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When chat message received').item.json.sessionId }}",
+        "textBody": "=Você já faz parte do grupo *{{ $('Busca grupo').item.json.name }}*! 😉\n\nO que você gostaria de fazer agora?\n1️⃣ Criar um grupo\n2️⃣ Entrar em um grupo\n3️⃣ Ver meus grupos\n4️⃣ Sair de um grupo",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        3200,
+        880
+      ],
+      "id": "112eb5b0-2944-48f6-b6ce-61197e36e717",
+      "name": "Send message7",
+      "webhookId": "340e2d5f-7867-43a5-a1b0-eef1bd7234e7",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When chat message received').item.json.sessionId }}",
+        "messageType": "image",
+        "mediaLink": "=https://api.qrserver.com/v1/create-qr-code/?size=400x400&qzone=4&margin=10&ecc=M&data={{ encodeURIComponent($('Pega usuario').item.json.client_id + '|' + $('Busca grupo').item.json.code) }}",
+        "additionalFields": {
+          "mediaCaption": "=✅ Você entrou no grupo *{{ $('Busca grupo').item.json.name }}*!  Código do grupo: *{{ $('Busca grupo').item.json.code }}*  Esse é o seu QR code de acesso. Apresente no balcão do evento.  O que você gostaria de fazer agora? 1️⃣ Criar um grupo 2️⃣ Entrar em um grupo 3️⃣ Ver meus grupos 4️⃣ Sair de um grupo"
+        }
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        3456,
+        944
+      ],
+      "id": "5695fe3b-e23f-41a3-930c-e3e1ebd35382",
+      "name": "Send message8",
+      "webhookId": "fbcc5202-b679-45f2-88b9-220898316ec5",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When chat message received').item.json.sessionId }}",
+        "textBody": "=Não encontrei nenhum grupo com esse código. 😕\nConfira com quem criou o grupo e tente de novo.\n\nO que você gostaria de fazer agora?\n1️⃣ Criar um grupo\n2️⃣ Entrar em um grupo\n3️⃣ Ver meus grupos\n4️⃣ Sair de um grupo",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        2944,
+        1232
+      ],
+      "id": "b130cd9c-d841-43b8-8645-55b28cf99e44",
+      "name": "Send message9",
+      "webhookId": "6615bffd-9c34-4a1b-8c01-9635987e4549",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When chat message received').item.json.sessionId }}",
+        "textBody": "=🗑️ O grupo *{{ $('Busca grupo sair').item.json.name }}* foi excluído, já que você era o dono. Todos os membros foram removidos.\n\nO que você gostaria de fazer agora?\n1️⃣ Criar um grupo\n2️⃣ Entrar em um grupo\n3️⃣ Ver meus grupos\n4️⃣ Sair de um grupo",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        3664,
+        1248
+      ],
+      "id": "75e2c9ca-6882-4b14-9efe-5be2c1e3e199",
+      "name": "Send message10",
+      "webhookId": "b6987b29-349e-4956-8167-df996317ded6",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When chat message received').item.json.sessionId }}",
+        "textBody": "=Esse código não parece válido. 🤔\nO código do grupo tem 6 caracteres (letras e números), por exemplo: A3F9C1.\n\nO que você gostaria de fazer agora?\n1️⃣ Criar um grupo\n2️⃣ Entrar em um grupo\n3️⃣ Ver meus grupos\n4️⃣ Sair de um grupo",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        2416,
+        1264
+      ],
+      "id": "09e2aad4-db6d-49f3-9e6c-94c30d6d7ebb",
+      "name": "Send message11",
+      "webhookId": "575d2286-22dd-4554-88c9-7af6fbb71447",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When chat message received').item.json.sessionId }}",
+        "textBody": "=Esse código não parece válido. 🤔\nConfira o código do grupo (6 caracteres) e tente de novo.\n\nO que você gostaria de fazer agora?\n1️⃣ Criar um grupo\n2️⃣ Entrar em um grupo\n3️⃣ Ver meus grupos\n4️⃣ Sair de um grupo",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        2528,
+        1552
+      ],
+      "id": "98397332-8b99-4dc9-8431-93a96675429b",
+      "name": "Send message12",
+      "webhookId": "bbeef8d9-7ae1-4b48-a278-206c3ee568af",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When chat message received').item.json.sessionId }}",
+        "textBody": "=Hmm, esse CPF não parece válido. 🤔\n\nDigite os *11 números* do seu CPF (pode ser só os números ou no formato 000.000.000-00).",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        2240,
+        1952
+      ],
+      "id": "3fb3b622-dea1-4f0e-878a-c2cd613d962c",
+      "name": "Send message13",
+      "webhookId": "1d1655f8-3037-4bac-965d-cea6470d3e97",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When chat message received').item.json.sessionId }}",
+        "textBody": "=Pronto, CPF registrado! ✅\n\nO que você gostaria de fazer? Responda com o número da opção:\n\n1️⃣ Criar um grupo\n2️⃣ Entrar em um grupo\n3️⃣ Ver meus grupos\n4️⃣ Sair de um grupo\n\n_Obs.: se você for o dono do grupo, sair dele exclui o grupo para todos._",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        2800,
+        1728
+      ],
+      "id": "047b12a0-a9ed-47d9-ac01-73d07b8186c6",
+      "name": "Send message14",
+      "webhookId": "e6f7f603-c658-4c29-9f65-e935c93d2ecf",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When chat message received').item.json.sessionId }}",
+        "textBody": "=👋 Você saiu do grupo *{{ $('Busca grupo sair').item.json.name }}*.\n\nO que você gostaria de fazer agora?\n1️⃣ Criar um grupo\n2️⃣ Entrar em um grupo\n3️⃣ Ver meus grupos\n4️⃣ Sair de um grupo",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        4096,
+        1520
+      ],
+      "id": "81d82de0-cfe6-400c-aade-8e33c4a424ac",
+      "name": "Send message15",
+      "webhookId": "b41513cf-8ac4-441d-af50-3b518e71c825",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When chat message received').item.json.sessionId }}",
+        "textBody": "=Você não faz parte do grupo *{{ $('Busca grupo sair').item.json.name }}*. 🤷\n\nO que você gostaria de fazer agora?\n1️⃣ Criar um grupo\n2️⃣ Entrar em um grupo\n3️⃣ Ver meus grupos\n4️⃣ Sair de um grupo",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        3584,
+        1696
+      ],
+      "id": "6feb5022-d0c9-45c1-b946-40bc5a69cb42",
+      "name": "Send message16",
+      "webhookId": "96bc88a0-0347-4b24-b1e2-10eed73a45a8",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fIDn7KhIn0byxJiS",
+          "mode": "list",
+          "cachedResultName": "modos_conversa",
+          "cachedResultUrl": "/projects/l5BgnmaowjAYlMOc/datatables/fIDn7KhIn0byxJiS"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "sessionId",
+              "keyValue": "={{ $json.sessionId }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        608,
+        1152
+      ],
+      "id": "2d6b0627-31cb-4079-8381-ede1ba0cf45b",
+      "name": "Get row(s)",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "71adfa47-a22f-4c21-9f74-07dac2cf4d90",
+              "leftValue": "={{ $json.modo }}",
+              "rightValue": "admin",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        800,
+        1232
+      ],
+      "id": "2a198a8e-34a4-4109-8def-62fe8fcfb1a9",
+      "name": "If11"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "wI26lzx0V8j3pv0W",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/wI26lzx0V8j3pv0W",
+          "cachedResultName": "Admin"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "sessionId": "={{ $('When chat message received').item.json.sessionId }}",
+            "chatInput": "={{ $('When chat message received').item.json.chatInput }}",
+            "tipo": "={{ $('When chat message received').item.json.tipo }}",
+            "imageId": "={{ $('When chat message received').item.json.imageId }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "sessionId",
+              "displayName": "sessionId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "chatInput",
+              "displayName": "chatInput",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "tipo",
+              "displayName": "tipo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "imageId",
+              "displayName": "imageId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1056,
+        1136
+      ],
+      "id": "93d1949d-126a-418c-9871-6b47ed72f210",
+      "name": "Call 'Admin'"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When chat message received').item.json.sessionId }}",
+        "textBody": "=Não entendi sua resposta. 😅\n\nO que você gostaria de fazer? Responda com o número da opção:\n\n1️⃣ Criar um grupo\n2️⃣ Entrar em um grupo\n3️⃣ Ver meus grupos\n4️⃣ Sair de um grupo\n\n_Obs.: se você for o dono do grupo, sair dele exclui o grupo para todos._",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        2064,
+        672
+      ],
+      "id": "0beb4e21-fa72-4714-b683-a8093cd7913f",
+      "name": "Send message17",
+      "webhookId": "2d74c6d3-a6d8-4c66-a74e-e4cb6a021cb4",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "WhatsApp Trigger": [
+      {
+        "json": {
+          "messaging_product": "whatsapp",
+          "metadata": {
+            "display_phone_number": "5521923684162",
+            "phone_number_id": "1457704817422732"
+          },
+          "contacts": [
+            {
+              "profile": {
+                "name": "Thales Nocchi"
+              },
+              "wa_id": "5521992708118",
+              "user_id": "BR.799658049882319"
+            }
+          ],
+          "messages": [
+            {
+              "from": "5521992708118",
+              "from_user_id": "BR.799658049882319",
+              "id": "wamid.HBgNNTUyMTk5MjcwODExOBUCABIYFDNBMzU2Rjc0QjM3NDUxODQzMzhBAA==",
+              "timestamp": "1796174270",
+              "text": {
+                "body": "oi"
+              },
+              "type": "text"
+            }
+          ],
+          "field": "messages"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cria grupo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Entrar grupo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sair grupo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert row": {
+      "main": [
+        [
+          {
+            "node": "Send message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "Atualiza estado Esperando Nome Criar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Atualiza estado Esperando codigo entrar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Lista grupo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Atualiza estado Esperando Codigo Sair",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send message17",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Atualiza estado Esperando Nome Criar": {
+      "main": [
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Atualiza estado Esperando codigo entrar": {
+      "main": [
+        [
+          {
+            "node": "Send message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Atualiza estado Esperando Codigo Sair": {
+      "main": [
+        [
+          {
+            "node": "Send message5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pega usuario": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Cadastra Clientes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send message13",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Atualiza estado Ja pegou cpf": {
+      "main": [
+        [
+          {
+            "node": "Send message14",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cadastra Clientes": {
+      "main": [
+        [
+          {
+            "node": "Atualiza estado Ja pegou cpf",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adiciona Dono no Grupo": {
+      "main": [
+        [
+          {
+            "node": "Criou grupo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Criou grupo": {
+      "main": [
+        [
+          {
+            "node": "Send message6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cria grupo": {
+      "main": [
+        [
+          {
+            "node": "Adiciona Dono no Grupo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Entrar grupo": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Busca grupo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send message11",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If3": {
+      "main": [
+        [
+          {
+            "node": "If4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send message9",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If4": {
+      "main": [
+        [
+          {
+            "node": "Send message7",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Adiciona membro no grupo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adiciona membro no grupo": {
+      "main": [
+        [
+          {
+            "node": "Send message8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Busca grupo": {
+      "main": [
+        [
+          {
+            "node": "If3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sair grupo": {
+      "main": [
+        [
+          {
+            "node": "If5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If5": {
+      "main": [
+        [
+          {
+            "node": "Busca grupo sair",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send message12",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Busca grupo sair": {
+      "main": [
+        [
+          {
+            "node": "If6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If6": {
+      "main": [
+        [
+          {
+            "node": "If7",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send message9",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If7": {
+      "main": [
+        [
+          {
+            "node": "Exclui grupo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Exclui grupo": {
+      "main": [
+        [
+          {
+            "node": "Send message10",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If8": {
+      "main": [
+        [
+          {
+            "node": "Remove Membro",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send message16",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Membro": {
+      "main": [
+        [
+          {
+            "node": "Send message15",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lista grupo": {
+      "main": [
+        [
+          {
+            "node": "If9",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If9": {
+      "main": [
+        [
+          {
+            "node": "Send message3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send message4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "If10",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If10": {
+      "main": [
+        [
+          {
+            "node": "When chat message received",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "If11",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If11": {
+      "main": [
+        [
+          {
+            "node": "Call 'Admin'",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pega usuario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8a3645dc-4cfc-438d-a599-09b21f2fdd9a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b9e2926040aca4dcb70d28613d56f2eeff31a0a54244e80f33b72d108aae837d"
+  },
+  "nodeGroups": [],
+  "id": "tPyrxP7pZxnf74QZ",
+  "tags": []
+}

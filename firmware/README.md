@@ -1,77 +1,52 @@
-# Firmware (ESP32)
+# Firmware do aparelho (ESP32-S3)
 
-| Pasta | O que é |
-|---|---|
-| [`aparelho/`](aparelho/) | Firmware principal do aparelho FoundFriends: telas no e-paper, joystick, GPS, LoRa e Wi-Fi/MQTT para o vínculo no balcão. |
-| [`teste-mapa/`](teste-mapa/) | Programa de teste separado: só desenha o mapa do festival no e-paper, para conferir a conversão da imagem. |
+Tudo está em um único arquivo: [`main.cpp`](main.cpp). Ele cuida das telas do e-paper, do joystick, do GPS, da bússola, do LoRa e do Wi-Fi/MQTT usado no vínculo do balcão.
 
-> *[TODO: firmware da estação base (João)]*
+## Hardware e pinos
 
-Cada pasta segue o formato do PlatformIO (`src/` + `include/`) e é um programa independente, com `setup()` e `loop()` próprios. Por isso elas **não podem ser compiladas juntas**.
-
----
-
-## Aparelho
-
-### Hardware e pinos
-
-| Componente | Pinos do ESP32 |
+| Componente | Pinos |
 |---|---|
 | E-paper 2,9" (`GxEPD2_290_T94_V2`) | CS 10, DC 14, RST 15, BUSY 16 |
-| Joystick (cima, baixo, esquerda, direita, centro) | 4, 5, 6, 7, 8 |
-| GPS (UART1, 9600 baud) | RX 18, TX 17 |
-| Módulo LoRa por comandos AT (UART2, 9600 baud) | RX 41, TX 42 |
+| Joystick | cima 39, baixo 40, esquerda 47, direita 38, centro 21 |
+| GPS (UART1, 9600) | RX 18, TX 48 |
+| Módulo LoRaWAN por comandos AT (UART2, 9600) | RX 41, TX 42 |
+| Bússola GY-271 / QMC5883P (I²C) | SDA 1, SCL 2 |
 
-### Bibliotecas
+## Bibliotecas
 
-- `GxEPD2` e `U8g2_for_Adafruit_GFX`: tela e fontes
-- `GFButton`: joystick
-- `QRCodeGFX`: QR code na tela de início
-- `TinyGPSPlus`: leitura do GPS
-- `MQTT` (256dpi) e `ArduinoJson`: recebimento do grupo e do mapa
-- `Preferences`: dados salvos na memória do ESP
+`GxEPD2`, `U8g2_for_Adafruit_GFX`, `GFButton`, `QRCodeGFX`, `TinyGPSPlus`, `MQTT` (256dpi), `ArduinoJson`.
 
-### Telas
+Também usa, do core do ESP32: `WiFi`, `Preferences`, `Wire` e `mbedtls/base64`.
 
-Navegação com o joystick (esquerda/direita troca de tela):
+## O que entra e o que sai
 
-**Início** (código de vínculo + QR) → **Grupo** → **Mapa** → **Bússola** → **Reunir**
-
-As telas de alerta **SOS** e **Chamado** abrem sozinhas quando alguém do grupo pede ajuda. Segurar o centro por 3 s liga ou desliga o próprio SOS.
-
-### Comunicação
-
-- **LoRa:**
-  - Envia a posição a cada 5–10 s (intervalo aleatório para evitar colisões) no formato `id,lat,lon,bateria,alerta`, via `AT+SEND`.
-  - Recebe a "descida" com as posições do grupo (`RX:<porta>:<hex>`, 3 bytes por pessoa).
-- **MQTT** (porta 1883):
-  - Assina `evento/mapa` (mapa em base64).
-  - Assina `/evento/grupo/+` (dados do grupo enviados pelo balcão).
-
-### Antes de gravar
-
-Em [`aparelho/src/main.cpp`](aparelho/src/main.cpp), ajuste:
-
-| Constante | Linha | O que é |
+| Canal | Direção | Conteúdo |
 |---|---|---|
-| `WIFI_NOME`, `WIFI_SENHA` | ~65 | Rede Wi-Fi do balcão (no repositório fica o placeholder `SENHA_WIFI`) |
-| `MQTT_USUARIO`, `MQTT_SENHA` | ~68 | Acesso ao broker (no repositório fica o placeholder `SENHA_MQTT`) |
-| `MEU_ID` | ~23 | Posição deste aparelho no grupo, **diferente em cada aparelho** |
+| Tela de início | mostra | QR code com `fg/<ID do aparelho>` (o ID vem do MAC do ESP) |
+| MQTT `/fg/<ID do aparelho>` | recebe | JSON do grupo, publicado pelo n8n no vínculo |
+| MQTT `evento/mapa` | recebe | Bitmap do mapa 288×104 em base64, publicado pela API de imagens |
+| LoRa `AT+SEND=1:...` | envia | `id,lat,lon,bateria,alerta` a cada 5–10 s |
+| LoRa `RX:<porta>:<hex>` | recebe | Posições do grupo, 3 bytes por pessoa (`Y`, `X`, `alerta`) |
 
-> Nunca faça commit com as senhas reais preenchidas.
+O grupo, o mapa e a calibração da bússola ficam salvos em `Preferences`, então continuam lá depois de desligar o aparelho.
 
-### Testar sem LoRa/GPS
+## Telas
+
+**Início** → **Grupo** → **Mapa** → **Bússola** → **Reunir**: troca com esquerda e direita no joystick.
+
+As telas **SOS** e **Chamado** abrem sozinhas quando alguém do grupo pede ajuda ou chama o grupo. Segurar o centro por 3 s liga ou desliga o próprio SOS.
+
+## Antes de gravar
+
+Em `main.cpp`, confira:
+
+- `WIFI_NOME`, `WIFI_SENHA`, `MQTT_USUARIO` e `MQTT_SENHA` (por volta da linha 137)
+- `MEU_ID` (linha 28)
+- `LAT_NORTE`, `LAT_SUL`, `LON_OESTE` e `LON_LESTE`: as bordas do mapa do evento
+
+## Testar sem LoRa nem GPS
 
 Pelo Monitor Serial (115200 baud):
 
-- `-23.58750,-46.65850` simula a posição do GPS.
-- `RX:1:64C800FFFF00` simula uma descida recebida pelo LoRa.
-
----
-
-## Teste do mapa
-
-- [`teste-mapa/imagens/mapa_original.png`](teste-mapa/imagens/mapa_original.png) é a imagem original do mapa.
-- [`teste-mapa/imagens/mapa_296x128.png`](teste-mapa/imagens/mapa_296x128.png) é a versão reduzida para a tela.
-- [`teste-mapa/include/mapa.h`](teste-mapa/include/mapa.h) é essa versão convertida em bitmap (array de bytes).
-- [`teste-mapa/src/teste_mapa.cpp`](teste-mapa/src/teste_mapa.cpp) desenha o bitmap na tela e para.
+- `-23.58750,-46.65850` simula a própria posição.
+- `RX:1:64C800FFFF00` simula uma descida do LoRa.

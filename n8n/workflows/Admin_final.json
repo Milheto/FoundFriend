@@ -1,0 +1,1744 @@
+{
+  "name": "Admin",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "sessionId"
+            },
+            {
+              "name": "chatInput"
+            },
+            {
+              "name": "tipo"
+            },
+            {
+              "name": "imageId"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        304
+      ],
+      "id": "d4c1c3e0-c93b-4936-a109-044a93ba2f34",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fIDn7KhIn0byxJiS",
+          "mode": "list",
+          "cachedResultName": "modos_conversa",
+          "cachedResultUrl": "/projects/l5BgnmaowjAYlMOc/datatables/fIDn7KhIn0byxJiS"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "sessionId",
+              "keyValue": "={{ $json.sessionId }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        192,
+        320
+      ],
+      "id": "27fa751c-129d-4a4e-9c25-9bc4d848b7d4",
+      "name": "Get row(s)",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fIDn7KhIn0byxJiS",
+          "mode": "list",
+          "cachedResultName": "modos_conversa",
+          "cachedResultUrl": "/projects/l5BgnmaowjAYlMOc/datatables/fIDn7KhIn0byxJiS"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "sessionId",
+              "keyValue": "={{ $json.sessionId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "estado": "aguardando_mapa"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "sessionId",
+              "displayName": "sessionId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "modo",
+              "displayName": "modo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1072,
+        0
+      ],
+      "id": "7bc9c3ab-c617-40c5-918f-315a3a9c6a4e",
+      "name": "Upsert row(s)2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "5d41b436-cc20-4946-83e0-d1f4e3f4f1a4",
+              "leftValue": "={{ $('When Executed by Another Workflow').first().json.tipo }}",
+              "rightValue": "image",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        992,
+        512
+      ],
+      "id": "538075d8-97eb-4f6c-affd-81cffb5d37e3",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://his-nuclear-insulin-mass.trycloudflare.com/atualizar-mapa",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "imagem",
+              "inputDataFieldName": "data0"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1952,
+        336
+      ],
+      "id": "93be69a6-484c-4dcc-9033-dc81e7e59302",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fIDn7KhIn0byxJiS",
+          "mode": "list",
+          "cachedResultName": "modos_conversa",
+          "cachedResultUrl": "/projects/l5BgnmaowjAYlMOc/datatables/fIDn7KhIn0byxJiS"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "sessionId",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.sessionId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "estado": "menu_admin"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "sessionId",
+              "displayName": "sessionId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "modo",
+              "displayName": "modo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1968,
+        576
+      ],
+      "id": "c405d4f8-5fb5-4e83-b858-1515f733244a",
+      "name": "Upsert row(s)3"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fIDn7KhIn0byxJiS",
+          "mode": "list",
+          "cachedResultName": "modos_conversa",
+          "cachedResultUrl": "/projects/l5BgnmaowjAYlMOc/datatables/fIDn7KhIn0byxJiS"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "sessionId",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.sessionId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "estado": "menu_admin"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "sessionId",
+              "displayName": "sessionId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "modo",
+              "displayName": "modo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        528,
+        32
+      ],
+      "id": "b3729d1d-3314-4e75-932b-fdc67f7275c9",
+      "name": "Estado menu_admin"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When Executed by Another Workflow').item.json.sessionId }}",
+        "textBody": "=Envie a imagem do mapa do evento.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1328,
+        0
+      ],
+      "id": "abfede10-68d3-4a25-a604-28b6b951e9da",
+      "name": "Send message4",
+      "webhookId": "164aed7f-1f8b-461f-ab3e-bfb6e5a36068",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When Executed by Another Workflow').item.json.sessionId }}",
+        "textBody": "=Estou aguardando uma imagem do mapa do evento.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1552,
+        768
+      ],
+      "id": "5be2dfbf-12ed-4fff-85fd-f13f7c5e9753",
+      "name": "Send message",
+      "webhookId": "2ac1e82e-ea7c-4b18-b066-61ce47505e45",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When Executed by Another Workflow').item.json.sessionId }}",
+        "textBody": "=✅ Mapa atualizado com sucesso!\n\nA imagem foi convertida e publicada no MQTT.\n\n**Painel do Administrador**\n\n1. Atualizar mapa do evento\n2. Consultar informações\n3. Vincular usuário\n\nDigite /usuario para sair do modo administrador.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        2240,
+        560
+      ],
+      "id": "ddd5b73a-a8a7-40d5-bd7f-a2aa5b5f17ce",
+      "name": "Send message1",
+      "webhookId": "c06e6341-ce9f-45c6-af9c-adf337535472",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "media",
+        "operation": "mediaUrlGet",
+        "mediaGetId": "={{ $('When Executed by Another Workflow').first().json.imageId }}"
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1520,
+        576
+      ],
+      "id": "0c693d44-e354-4ce3-97b8-fa0de134a196",
+      "name": "Download media",
+      "webhookId": "36b0f579-87bf-4110-bf8f-3e51386077a1",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data0"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1712,
+        576
+      ],
+      "id": "13ce2a0b-636b-49bd-a742-6ea2051c2db0",
+      "name": "HTTP Request1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Q1QUgk5cyGtUFRRo",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When Executed by Another Workflow').item.json.sessionId }}",
+        "textBody": "=**Painel do Administrador**\n\n1. Atualizar mapa do evento\n2. Consultar informações\n3. Vincular usuário\n\nDigite /usuario para sair do modo administrador.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        32
+      ],
+      "id": "8325bfc7-a04f-45f1-8659-e28c837c6055",
+      "name": "Send message2",
+      "webhookId": "dfe3d2c8-9126-49b9-8f8b-11dbd2d533d0",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "1eb5a45d-d0b0-4dca-8239-6b0166519e03",
+                    "leftValue": "={{ $json.estado }}",
+                    "rightValue": "null",
+                    "operator": {
+                      "type": "string",
+                      "operation": "empty",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Nulo"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.estado }}",
+                    "rightValue": "menu_admin",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "c8235f12-39b0-4848-9c2e-ed83712b381c"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Menu Admin"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "a02d1a43-e008-493c-9562-45ebb04b8c60",
+                    "leftValue": "={{ $json.estado }}",
+                    "rightValue": "aguardando_mapa",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Aguardando Mapa"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "7272e68c-f517-452e-ae75-ce70efbe00e2",
+                    "leftValue": "={{ $json.estado }}",
+                    "rightValue": "aguardando_qr_usuario",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Aguardando QR Usuario"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "c92dbd16-8ec3-40bc-ac9b-1a19af49a596",
+                    "leftValue": "={{ $json.estado }}",
+                    "rightValue": "aguardando_qr_pulseira",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Aguardando QR Pulseira"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        400,
+        336
+      ],
+      "id": "c2604075-4ec6-4ad0-82bd-29b5ba7612a4",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('When Executed by Another Workflow').first().json.chatInput }}",
+                    "rightValue": "1",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "ad86851e-1f3f-407e-a46d-7322fdddb4d9"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Atualizar Mapa"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "483e26fd-7523-4b81-bcb5-4e01ab6be0b8",
+                    "leftValue": "={{ $('When Executed by Another Workflow').first().json.chatInput }}",
+                    "rightValue": "2",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Consultar Informacao"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "67ac02a6-c819-4c2d-b9f6-fe48096275e5",
+                    "leftValue": "={{ $('When Executed by Another Workflow').first().json.chatInput }}",
+                    "rightValue": "3",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Conectar"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        192
+      ],
+      "id": "6e76a366-fff3-4022-8d53-d24c5fe26d2e",
+      "name": "Switch1",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When Executed by Another Workflow').item.json.sessionId }}",
+        "textBody": "=**Painel do Administrador**\n\n1. Atualizar mapa do evento\n2. Consultar informações\n3. Vincular usuário\n\nDigite /usuario para sair do modo administrador.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1232,
+        416
+      ],
+      "id": "823a3ca8-7d39-4848-bd8f-519197cf9ae4",
+      "name": "Send message5",
+      "webhookId": "027fd1da-5a55-465f-b17b-286be14e2e3e",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fIDn7KhIn0byxJiS",
+          "mode": "list",
+          "cachedResultName": "modos_conversa",
+          "cachedResultUrl": "/projects/l5BgnmaowjAYlMOc/datatables/fIDn7KhIn0byxJiS"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "sessionId",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.sessionId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "estado": "aguardando_qr_usuario"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "sessionId",
+              "displayName": "sessionId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "modo",
+              "displayName": "modo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1216,
+        240
+      ],
+      "id": "aaed965d-63d3-4405-864c-ccf48e4c4783",
+      "name": "Upsert row(s)"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When Executed by Another Workflow').item.json.sessionId }}",
+        "textBody": "=Mande a foto do QRCODE do usuario",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1440,
+        240
+      ],
+      "id": "964e8bea-6f57-4cd9-9473-e911d1f667ac",
+      "name": "Send message6",
+      "webhookId": "de7ca7ba-de36-4d06-802c-678cc398d680",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "5d41b436-cc20-4946-83e0-d1f4e3f4f1a4",
+              "leftValue": "={{ $('When Executed by Another Workflow').first().json.tipo }}",
+              "rightValue": "image",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        768,
+        608
+      ],
+      "id": "5f98c9ef-ba2d-4c2b-9658-d71381b3b346",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When Executed by Another Workflow').item.json.sessionId }}",
+        "textBody": "=Estou aguardando uma imagem do mapa do evento.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        752,
+        768
+      ],
+      "id": "37da2ae1-3ba1-4715-a298-b024fd5263c2",
+      "name": "Send message3",
+      "webhookId": "0562c062-84d8-4567-aeaa-78b32d0734cc",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "5d41b436-cc20-4946-83e0-d1f4e3f4f1a4",
+              "leftValue": "={{ $('When Executed by Another Workflow').first().json.tipo }}",
+              "rightValue": "image",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        624,
+        896
+      ],
+      "id": "1d5a29ed-04fb-4f57-ac5e-2cfc3f8dd108",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When Executed by Another Workflow').item.json.sessionId }}",
+        "textBody": "=Mande a foto do QRCODE da pulseira",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        592,
+        1120
+      ],
+      "id": "186fc2db-847c-4047-ba62-eb4f6487706e",
+      "name": "Send message7",
+      "webhookId": "aebe60d6-653e-4fb2-8543-d3143805c8c1",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "media",
+        "operation": "mediaUrlGet",
+        "mediaGetId": "={{ $('When Executed by Another Workflow').first().json.imageId }}"
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1056,
+        688
+      ],
+      "id": "5b64164a-5dbb-4f87-ab49-bad3d4039b9a",
+      "name": "Download media1",
+      "webhookId": "31b1581c-ed24-47c8-8d98-fab9fdcabb01",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data0"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1168,
+        912
+      ],
+      "id": "e8520044-4333-4575-9d56-72afe1b3b607",
+      "name": "HTTP Request2",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Q1QUgk5cyGtUFRRo",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "media",
+        "operation": "mediaUrlGet",
+        "mediaGetId": "={{ $('When Executed by Another Workflow').first().json.imageId }}"
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        1056
+      ],
+      "id": "e06e3d9f-fa10-4315-a37e-d39285d290b6",
+      "name": "Download media2",
+      "webhookId": "ecd4aac1-89cf-440c-9628-6bc00a821b40",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data0"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1008,
+        1312
+      ],
+      "id": "4544af89-67bf-4ca2-bc1d-ba9348fa2fe1",
+      "name": "HTTP Request3",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Q1QUgk5cyGtUFRRo",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://his-nuclear-insulin-mass.trycloudflare.com/ler-qrcode",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "imagem",
+              "inputDataFieldName": "data0"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1440,
+        992
+      ],
+      "id": "42e147a0-b384-4751-b46d-99c0f5180716",
+      "name": "HTTP Request4"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://his-nuclear-insulin-mass.trycloudflare.com/ler-qrcode",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "imagem",
+              "inputDataFieldName": "data0"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1312,
+        1328
+      ],
+      "id": "b5a29a1d-06fb-4e0c-91e0-954258fc4f44",
+      "name": "HTTP Request5"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fIDn7KhIn0byxJiS",
+          "mode": "list",
+          "cachedResultName": "modos_conversa",
+          "cachedResultUrl": "/projects/l5BgnmaowjAYlMOc/datatables/fIDn7KhIn0byxJiS"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "sessionId",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.sessionId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "estado": "aguardando_qr_pulseira",
+            "qr_usuario": "={{ $json.qr }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "sessionId",
+              "displayName": "sessionId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "modo",
+              "displayName": "modo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "qr_usuario",
+              "displayName": "qr_usuario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1712,
+        1008
+      ],
+      "id": "561f5afb-d9ea-4795-b516-3eb3f9077661",
+      "name": "Upsert row(s)4"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When Executed by Another Workflow').item.json.sessionId }}",
+        "textBody": "=Mande a foto do QRCODE da pulseira",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1984,
+        1008
+      ],
+      "id": "9c912c2a-9d77-4e14-9b06-8adc7b4a5f57",
+      "name": "Send message8",
+      "webhookId": "73456882-f600-448e-a5d0-77d40829d4fd",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "topic": "=/{{ $('HTTP Request5').first().json.qr }}",
+        "sendInputData": false,
+        "message": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mqtt",
+      "typeVersion": 1,
+      "position": [
+        2064,
+        1344
+      ],
+      "id": "baa8b41a-1729-449e-ae4f-c9e20ba22aa8",
+      "name": "MQTT",
+      "credentials": {
+        "mqtt": {
+          "id": "c7sdshsxX4yBDP1V",
+          "name": "MQTT account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "3fea3fd7-68ae-4245-9717-99a5bd8dcf1b",
+              "leftValue": "={{ $json.qr }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1600,
+        1344
+      ],
+      "id": "a26de6f8-3799-43cf-aa19-6742c16266d2",
+      "name": "If3"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH qr AS (\n  SELECT split_part($1, '|', 1)::int AS cliente_id,\n         split_part($1, '|', 2)      AS group_code\n)\nSELECT json_build_object(\n  'grupo',      g.code,\n  'nome_grupo', g.name,\n  'dono',       json_build_object('id', c.id, 'nome', c.nome),\n  'membros',    COALESCE((\n      SELECT json_agg(json_build_object('id', cm.id, 'nome', cm.nome) ORDER BY cm.nome)\n      FROM foundfriend_group_members m\n      JOIN clientes cm ON cm.id = m.cliente_id\n      WHERE m.group_code = g.code\n        AND m.cliente_id <> qr.cliente_id\n  ), '[]'::json)\n) AS payload\nFROM qr\nJOIN foundfriend_groups g ON g.code = qr.group_code\nJOIN clientes c          ON c.id   = qr.cliente_id;",
+        "options": {
+          "queryReplacement": "={{ [ $('Get row(s)').first().json.qr_usuario ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1824,
+        1200
+      ],
+      "id": "3437a940-4f03-4017-a9c9-c939582b51fe",
+      "name": "Execute a SQL query",
+      "credentials": {
+        "postgres": {
+          "id": "CJ4QcZv5EQ4trPSX",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fIDn7KhIn0byxJiS",
+          "mode": "list",
+          "cachedResultName": "modos_conversa",
+          "cachedResultUrl": "/projects/l5BgnmaowjAYlMOc/datatables/fIDn7KhIn0byxJiS"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "sessionId",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.sessionId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "estado": "menu_admin",
+            "qr_usuario": "="
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "sessionId",
+              "displayName": "sessionId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "modo",
+              "displayName": "modo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "qr_usuario",
+              "displayName": "qr_usuario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2256,
+        1328
+      ],
+      "id": "d4ae6feb-78c8-4a9c-a6a3-a431626ba222",
+      "name": "Upsert row(s)5"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1457704817422732",
+        "recipientPhoneNumber": "={{ $('When Executed by Another Workflow').item.json.sessionId }}",
+        "textBody": "=✅ Pulseira vinculada!\n\nDono: {{ $('Execute a SQL query').item.json.payload.dono.nome }}\nGrupo: {{ $('Execute a SQL query').item.json.payload.nome_grupo }}\n\n**Painel do Administrador**\n1. Atualizar mapa do evento\n2. Consultar informações\n3. Vincular pulseira\n\nDigite /usuario para sair do modo administrador.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        2448,
+        1312
+      ],
+      "id": "2ef20fa2-42c5-44c0-89d7-d2fa7dfda370",
+      "name": "Send message9",
+      "webhookId": "291809b3-3ab2-4b75-ac1b-9f95bbf63ec8",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "YU7GrN2buoRE4cHO",
+          "name": "WhatsApp account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert row(s)2": {
+      "main": [
+        [
+          {
+            "node": "Send message4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Download media",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Upsert row(s)3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert row(s)3": {
+      "main": [
+        [
+          {
+            "node": "Send message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Estado menu_admin": {
+      "main": [
+        [
+          {
+            "node": "Send message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download media": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Estado menu_admin",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "Upsert row(s)2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [],
+        [
+          {
+            "node": "Upsert row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send message5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert row(s)": {
+      "main": [
+        [
+          {
+            "node": "Send message6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Download media1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send message3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Download media2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send message7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download media1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download media2": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request3": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request4": {
+      "main": [
+        [
+          {
+            "node": "Upsert row(s)4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert row(s)4": {
+      "main": [
+        [
+          {
+            "node": "Send message8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request5": {
+      "main": [
+        [
+          {
+            "node": "If3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MQTT": {
+      "main": [
+        [
+          {
+            "node": "Upsert row(s)5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If3": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query": {
+      "main": [
+        [
+          {
+            "node": "MQTT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert row(s)5": {
+      "main": [
+        [
+          {
+            "node": "Send message9",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "06e870e8-6980-4817-b21f-094020535f80",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b9e2926040aca4dcb70d28613d56f2eeff31a0a54244e80f33b72d108aae837d"
+  },
+  "nodeGroups": [],
+  "id": "wI26lzx0V8j3pv0W",
+  "tags": []
+}
