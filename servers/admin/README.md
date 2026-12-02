@@ -75,7 +75,7 @@ flowchart LR
 
 ## Banco de dados
 
-O painel usa três tabelas. A estrutura abaixo é a que o código espera:
+O painel usa três tabelas (o esquema completo está no [README principal](../../README.md#banco-de-dados)):
 
 ```mermaid
 erDiagram
@@ -86,26 +86,29 @@ erDiagram
     clientes {
         int id PK
         text nome
-        text cpf "só dígitos"
+        text cpf UK "só dígitos"
+        text rfid UK
         text email
         text celular
     }
     foundfriend_groups {
-        text code PK "6 caracteres, ex: A1B2C3"
+        char6 code PK "ex: A1B2C3"
         text name
-        int owner_cliente_id FK
+        timestamp created_at
+        int owner_cliente_id FK "CASCADE"
     }
     foundfriend_group_members {
-        text group_code FK
-        int cliente_id FK
+        char6 group_code PK, FK "CASCADE"
+        int cliente_id PK, FK "CASCADE"
+        timestamp joined_at
     }
 ```
 
-- **`clientes`**: pessoas cadastradas. O CPF é salvo **só com números**.
+- **`clientes`**: pessoas cadastradas, compartilhada com o resto do sistema. O CPF é salvo **só com números** e é único.
 - **`foundfriend_groups`**: os grupos. Cada um tem um código curto e um dono.
 - **`foundfriend_group_members`**: quem está em cada grupo (relação muitos-para-muitos).
   - Tem `ON DELETE CASCADE` a partir do grupo: excluir um grupo remove os membros dele.
-  - Tem uma restrição única em `(group_code, cliente_id)`: a mesma pessoa não entra duas vezes no mesmo grupo.
+  - A chave primária `(group_code, cliente_id)` impede que a mesma pessoa entre duas vezes no mesmo grupo.
 
 > Grupos também são criados fora do painel (pelo bot). O painel segue as mesmas regras, para os dados ficarem consistentes.
 
@@ -160,5 +163,5 @@ Pontos a considerar antes de usar o painel fora do computador local:
 | **Erros silenciosos** | Adicionar um membro com CPF inexistente não mostra aviso. |
 | **Parâmetros faltando derrubam a página** | Abrir `/grupo` sem `code`, ou `/cliente` com um `id` inexistente, gera erro 500 em vez de uma mensagem amigável. |
 | **`code` da URL não é escapado em `/cliente`** | O valor de `code` vai direto para o HTML. Um link malicioso poderia injetar código na página. |
-| **Editar cliente não checa CPF duplicado** | Ao editar, é possível trocar o CPF para um que já pertence a outro cliente (a menos que o banco tenha uma restrição única). |
+| **Editar cliente com CPF de outro cliente** | O banco bloqueia (CPF é único), mas o painel não trata o erro e mostra uma página de erro 500 em vez de uma mensagem. |
 | **Porta fixa** | A porta 3000 está no código. Para mudar, edite a última linha do `admin.js`. |
