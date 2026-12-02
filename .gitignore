@@ -1,0 +1,16 @@
+# dependências
+node_modules/
+
+# segredos
+.env
+.env.*
+!.env.example
+secrets.h
+
+# PlatformIO / Arduino
+.pio/
+.vscode/
+build/
+
+# sistema
+.DS_Store
