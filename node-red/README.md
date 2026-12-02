@@ -11,7 +11,7 @@ Menu → Import → selecione `flows.json`.
 
 > Antes de commitar um novo export, confira se não há senhas ou tokens dentro do JSON.
 
-##Fluxo
+## Fluxo
 
 O fluxo no Node-RED é dividido em três frentes principais:
 
