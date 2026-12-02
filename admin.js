@@ -12,7 +12,7 @@ const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
 app.get('/', async (req, res) => {
   const { rows } = await db.query(`
     SELECT g.code, g.name, c.nome AS dono,
-           (SELECT count(*) FROM foundfriend_group_members m WHERE m.group_code = g.code) AS membros
+           (SELECT count(*) FROM foundfriend_group_members m WHERE m.group_code = g.code AND m.cliente_id <> g.owner_cliente_id) + 1 AS membros
     FROM foundfriend_groups g
     LEFT JOIN clientes c ON c.id = g.owner_cliente_id
     ORDER BY g.name`);
@@ -39,6 +39,11 @@ app.get('/', async (req, res) => {
       Nome: <input name="nome"> CPF do dono: <input name="cpf"> <button>Criar</button>
     </form>
 
+    <h2>Novo cliente</h2>
+    <form method="POST" action="/criar-cliente">
+      Nome: <input name="nome"> CPF: <input name="cpf"> E-mail: <input name="email"> Celular: <input name="celular"> <button>Criar</button>
+    </form>
+
     <h2>Todos os grupos</h2>
     <table border="1" cellpadding="6">
       <tr><th>Código</th><th>Nome</th><th>Dono</th><th>Membros</th></tr>
@@ -53,22 +58,24 @@ app.get('/grupo', async (req, res) => {
   if (grupo.rows.length === 0) return res.send('Grupo não encontrado. <a href="/">Voltar</a>');
   const g = grupo.rows[0];
 
+  // membros + o dono (mesmo que o dono não esteja na tabela de membros)
   const membros = await db.query(`
-    SELECT c.id, c.nome, c.cpf FROM foundfriend_group_members m
-    JOIN clientes c ON c.id = m.cliente_id
-    WHERE m.group_code = $1
-    ORDER BY c.nome`, [code]);
+    SELECT c.id, c.nome, c.cpf FROM clientes c
+    WHERE c.id = $2
+       OR c.id IN (SELECT cliente_id FROM foundfriend_group_members WHERE group_code = $1)
+    ORDER BY c.nome`, [code, g.owner_cliente_id]);
 
   let lista = '';
   for (const m of membros.rows) {
+    const ehDono = m.id === g.owner_cliente_id;
     lista += `<li>
-      ${esc(m.nome)} (CPF ${m.cpf})
+      ${esc(m.nome)} (CPF ${m.cpf}) ${ehDono ? '<b>(dono)</b>' : ''}
       <a href="/cliente?id=${m.id}&code=${g.code}">editar</a>
-      <form method="POST" action="/remover-membro" style="display:inline">
+      ${ehDono ? '' : `<form method="POST" action="/remover-membro" style="display:inline">
         <input type="hidden" name="code" value="${g.code}">
         <input type="hidden" name="cliente_id" value="${m.id}">
         <button>Remover</button>
-      </form>
+      </form>`}
     </li>`;
   }
 
@@ -138,6 +145,17 @@ app.post('/remover-membro', async (req, res) => {
   await db.query('DELETE FROM foundfriend_group_members WHERE group_code = $1 AND cliente_id = $2',
     [req.body.code, req.body.cliente_id]);
   res.redirect('/grupo?code=' + req.body.code);
+});
+
+// CRIAR CLIENTE
+app.post('/criar-cliente', async (req, res) => {
+  const cpf = req.body.cpf.replace(/\D/g, '');
+  const existe = await db.query('SELECT id FROM clientes WHERE cpf = $1', [cpf]);
+  if (existe.rows.length > 0) return res.send('Já existe um cliente com esse CPF. <a href="/">Voltar</a>');
+
+  await db.query('INSERT INTO clientes (nome, cpf, email, celular) VALUES ($1, $2, $3, $4)',
+    [req.body.nome, cpf, req.body.email, req.body.celular]);
+  res.send('Cliente criado. <a href="/">Voltar</a>');
 });
 
 // EDITAR USUÁRIO (página)
