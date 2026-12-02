@@ -865,9 +865,8 @@ void processarDescida(String hex) {
                   totalBytes, BYTES_POR_PESSOA);
   }
 
-  for (int k = 0; k < totalPessoas; k++) {
-    int id = k + 1;
-    if (id == MEU_ID) continue;                 // o meu bloco: já sei onde estou
+  for (int k = 0; k < totalPessoas && k < numAmigos; k++) {
+    int id = amigos[k].id;                      // 1º bloco = 1º amigo da lista
 
     int inicio = k * BYTES_POR_PESSOA;
     int y = lerByteHex(hex, inicio);            // como no código do colega: Y primeiro
@@ -961,6 +960,15 @@ bool processarGrupo(String conteudo) {
   JsonArray membros = dados["membros"];
   for (JsonObject m : membros) {
     adicionarPessoa(novos, n, m["id"] | 0, m["nome"] | "");
+  }
+
+  // Ordena os amigos por id, na mesma ordem da descida do Node-RED
+  for (int i = 1; i < n; i++) {
+    for (int j = i; j > 0 && novos[j].id < novos[j - 1].id; j--) {
+      Amigo troca = novos[j];
+      novos[j] = novos[j - 1];
+      novos[j - 1] = troca;
+    }
   }
 
   if (n == 0) {
