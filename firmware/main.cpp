@@ -10,18 +10,22 @@
 #include <MQTT.h>
 #include <ArduinoJson.h>
 #include <mbedtls/base64.h>
+#include <SPI.h>
+#include <Wire.h>
 
 // ---------- Pinos ----------
 // e-paper: CS 10, DC 14, RST 15, BUSY 16 
 // joystick: 38, 39, 40, 47, 21 
 #define RX_GPS  18   // ESP recebe do TX do GPS
-#define TX_GPS  17   // ESP envia para o RX do GPS
+#define TX_GPS  48 //17   // ESP envia para o RX do GPS
 #define RX_LORA 41   // ESP recebe do TX do módulo LoRa  (era 16: conflito com BUSY do e-paper)
 #define TX_LORA 42   // ESP envia para o RX do módulo LoRa (era 15: conflito com RST do e-paper)
+#define SDA_MAG 1
+#define SCL_MAG 2
 
 // ---------- Identificação deste aparelho ----------
-char nomeUsuario[16]      = "Clara";    // nome no "Olá, Clara!" (trocado pelo que chega do balcão)
-const int   MEU_ID        = 2;          // 1º campo do envio e minha posição na descida
+char nomeUsuario[16]      = "";    // nome no "Olá, Clara!" (trocado pelo que chega do balcão)
+const int   MEU_ID        = 1;          // 1º campo do envio e minha posição na descida
 
 // ---------- Formato da descida ----------
 const int BYTES_POR_PESSOA  = 3;        // Y, X e alerta
@@ -48,11 +52,11 @@ const float DIST_PERTO_ENTRA = 20;
 const float DIST_PERTO_SAI   = 30; 
 
 // ---------- Objetos ----------
-GFButton botaoCima(4);
-GFButton botaoBaixo(5);
-GFButton botaoEsquerda(6);
-GFButton botaoDireita(7);
-GFButton botaoCentro(8);
+GFButton botaoCima(39);
+GFButton botaoBaixo(40);
+GFButton botaoEsquerda(47);
+GFButton botaoDireita(38);
+GFButton botaoCentro(21);
 
 U8G2_FOR_ADAFRUIT_GFX fontes;
 GxEPD2_290_T94_V2 modeloTela(10, 14, 15, 16);
@@ -61,21 +65,89 @@ QRCodeGFX qrcode(tela);
 
 TinyGPSPlus gps;
 
+// Instancia global usada tanto pela bussola quanto pelo grupo/mapa.
+Preferences preferencias;   // guarda o grupo e o mapa mesmo desligando o aparelho
+
+// ---------- Bussola (GY-271/QMC5883P) ----------
+// Pela serigrafia na placa: +X para o topo do display, +Y para a esquerda.
+// Por isso o rumo de tela e atan2(Y, X): NAO inverter eixos sem medir.
+const uint8_t ENDERECO_BUSSOLA = 0x2C;
+const float DECLINACAO_MAG = -23.5f; // valor de referencia; conferir com norte verdadeiro do celular
+bool temBussola = false;
+bool magCalibrada = false;
+bool magEmCalibracao = false;
+bool magFiltroIniciado = false;
+unsigned long ultimaLeituraBussola = 0;
+unsigned long ultimaMedicaoValida = 0;
+int16_t magRawX = 0, magRawY = 0, magRawZ = 0;
+float magOffsetX = 0.0f, magOffsetY = 0.0f;
+float magEscalaX = 1.0f, magEscalaY = 1.0f;
+float magReferencia = 0.0f;       // ajuste adicional usando rumo do celular
+float campoX = 0.0f, campoY = 0.0f;
+float azimuteUsuario = 0.0f;
+float ultimoAzimuteDesenhado = -999.0f;
+int16_t magMinX = 32767, magMaxX = -32768;
+int16_t magMinY = 32767, magMaxY = -32768;
+unsigned int magAmostras = 0;
+bool magLogAtivo = false;
+unsigned long ultimaLinhaMag = 0;
+
+float magNormalizar360(float graus) {
+  graus = fmodf(graus, 360.0f);
+  if (graus < 0.0f) graus += 360.0f;
+  return graus;
+}
+
+// Bússola MAGNÉTICA: só depende do QMC5883P, nunca do GPS.
+// A calibração melhora a precisão, mas NÃO bloqueia o cálculo do norte.
+bool bussolaPronta() {
+  return temBussola && magFiltroIniciado && ultimaMedicaoValida != 0 &&
+         (millis() - ultimaMedicaoValida < 2000UL);
+}
+
+void carregarCalibracaoBussola() {
+  magCalibrada = preferencias.getBool("magOK", false);
+  magReferencia = preferencias.getFloat("magREF", 0.0f);
+  if (!isfinite(magReferencia)) magReferencia = 0.0f;
+  if (!magCalibrada) {
+    // Valores brutos são suficientes para uma estimativa do norte.
+    // O sensor funciona mesmo sem o comando MAG INICIAR.
+    magOffsetX = magOffsetY = 0.0f;
+    magEscalaX = magEscalaY = 1.0f;
+    Serial.println("[MAG] Sem calibracao: norte estimado pelos eixos do sensor.");
+    return;
+  }
+  magOffsetX = preferencias.getFloat("magOX", 0.0f);
+  magOffsetY = preferencias.getFloat("magOY", 0.0f);
+  magEscalaX = preferencias.getFloat("magSX", 1.0f);
+  magEscalaY = preferencias.getFloat("magSY", 1.0f);
+  if (!isfinite(magOffsetX) || !isfinite(magOffsetY) ||
+      !isfinite(magEscalaX) || !isfinite(magEscalaY) ||
+      magEscalaX <= 0.0f || magEscalaY <= 0.0f) {
+    magCalibrada = false;
+    magOffsetX = magOffsetY = 0.0f;
+    magEscalaX = magEscalaY = 1.0f;
+    Serial.println("[MAG] Calibracao invalida: usando leitura bruta ate recalibrar.");
+  } else {
+    Serial.println("[MAG] Calibracao carregada da NVS.");
+  }
+}
+
 // ---------- Wi-Fi e MQTT (balcão: dados do grupo e mapa) ----------
-const char* WIFI_NOME     = "LabIoT";
-const char* WIFI_SENHA    = "SENHA_WIFI";
+const char* WIFI_NOME     = "LabIoT"; //iPhone de Leonardo Gago //LabIoT
+const char* WIFI_SENHA    = "4n1m4l5@))!!"; // 123456789 // 4n1m4l5@))!!
 const char* MQTT_SERVIDOR = "mqtt.janks.dev.br";
 const char* MQTT_USUARIO  = "aula";
-const char* MQTT_SENHA    = "SENHA_MQTT";
+const char* MQTT_SENHA    = "zowmad-tavQez";
 const unsigned long INTERVALO_REDE = 10000;   // tenta reconectar a cada 10 s, sem travar o resto
 
 WiFiClient conexao;
 MQTTClient mqtt(7000);      // buffer grande: o mapa chega em base64 (~5000 caracteres)
-Preferences preferencias;   // guarda o grupo e o mapa mesmo desligando o aparelho
 
 String idAparelho = "";     // gerado pelo MAC do ESP
 String idGrupo = "";
 String nomeGrupo = "";
+
 unsigned long ultimaTentativaRede = 0;
 
 // ---------- Telas ----------
@@ -365,8 +437,9 @@ void desenharSeta(int cx, int cy, float angulo) {
 // ---------- Tela 1: Início ----------
 void desenharInicio() {
   if (!vinculado) {
-    char textoQR[20];
-    sprintf(textoQR, "fg/AP%02d", numeroAparelho);
+    char textoQR[24];
+    snprintf(textoQR, sizeof(textoQR), "fg/%s", idAparelho.c_str());
+
     qrcode.setScale(4);
     qrcode.draw(textoQR, 0, 15);
 
@@ -389,8 +462,8 @@ void desenharInicio() {
     fontes.setCursor(106, 102);
     fontes.print("o código no balcão");
 
-    char texto[32];
-    sprintf(texto, "Aparelho %02d · aguardando", numeroAparelho);
+    char texto[40];
+    snprintf(texto, sizeof(texto), "Aparelho %.12s", idAparelho.c_str());
     fontes.setFont(u8g2_font_helvR10_te);
     fontes.setFontMode(1);
     fontes.setCursor(106, 120);
@@ -547,10 +620,20 @@ void desenharNavegacao(const char* nome, bool temDados, bool perto,
   tela.fillRect(51, 104, 2, 6, GxEPD_BLACK);
   tela.fillRect(16, 73, 6, 2, GxEPD_BLACK);
 
+  // A letra N não depende do GPS nem de calibração prévia.
   fontes.setFont(u8g2_font_helvB12_te);
   fontes.setFontMode(1);
-  fontes.setCursor(47, 35);
-  fontes.print("N");
+  if (bussolaPronta()) {
+    float radNorte = (360.0f - azimuteUsuario) * DEG_TO_RAD;
+    int nx = 52 + (int)(42.0f * sin(radNorte)) - 4;
+    int ny = 74 - (int)(42.0f * cos(radNorte)) + 4;
+    fontes.setCursor(nx, ny);
+    fontes.print("N");
+  } else {
+    // Sem leitura do magnetometro: mostrar falha REAL, nao norte falso.
+    fontes.setCursor(33, 36);
+    fontes.print("MAG");
+  }
 
   // nome do amigo ou do ponto
   fontes.setFont(u8g2_font_helvB14_te);
@@ -571,7 +654,11 @@ void desenharNavegacao(const char* nome, bool temDados, bool perto,
     sprintf(texto, "Perto!");
   }
   else {
-    desenharSeta(52, 74, angulo);
+    // Sem magnetometro, mantém a seta geográfica relativa antiga.
+    float anguloRelativo = bussolaPronta() ? (angulo - azimuteUsuario) : angulo;
+    while (anguloRelativo < 0.0f) anguloRelativo += 360.0f;
+    while (anguloRelativo >= 360.0f) anguloRelativo -= 360.0f;
+    desenharSeta(52, 74, anguloRelativo);
     formatarDistancia(texto, distancia);
   }
   fontes.setFont(u8g2_font_helvB24_te);
@@ -706,7 +793,7 @@ void atualizarTela() {
   else if (telaAtual == TELA_REUNIR)  desenharReunir();
   else if (telaAtual == TELA_SOS)     desenharSOS();
   else                                desenharChamado();
-  tela.display(true);   // SEMPRE CHAMAR NO FINAL!
+  tela.display(false);   // SEMPRE CHAMAR NO FINAL!
   ultimoRedesenho = millis();
 }
 
@@ -819,19 +906,31 @@ void processarRespostaLora(String resposta) {
 // Coloca uma pessoa do grupo na lista nova (ou guarda o meu nome, se for eu).
 void adicionarPessoa(Amigo lista[], int &n, int id, const char* nome) {
   if (id <= 0) return;
-  if (id == MEU_ID) {                        // sou eu: só guarda o nome para o "Olá"
-    strlcpy(nomeUsuario, nome, sizeof(nomeUsuario));
+
+  char primeiroNome[16];
+  strlcpy(primeiroNome, nome, sizeof(primeiroNome));
+
+  char* espaco = strchr(primeiroNome, ' ');
+  if (espaco != nullptr) {
+    *espaco = '\0';
+  }
+
+  if (id == MEU_ID) {
+    strlcpy(nomeUsuario, primeiroNome, sizeof(nomeUsuario));
     return;
   }
+
   for (int i = 0; i < n; i++) {
-    if (lista[i].id == id) return;           // já está (o dono pode vir nos membros também)
+    if (lista[i].id == id) return;
   }
+
   if (n >= MAX_AMIGOS) {
-    Serial.printf("[GRUPO] sem espaço para %s (máximo %d amigos)\n", nome, MAX_AMIGOS);
+    Serial.printf("[GRUPO] sem espaço para %s\n", primeiroNome);
     return;
   }
-  lista[n] = {};                             // zera posição, alertas e tempos
-  strlcpy(lista[n].nome, nome, sizeof(lista[n].nome));
+
+  lista[n] = {};
+  strlcpy(lista[n].nome, primeiroNome, sizeof(lista[n].nome));
   lista[n].id = id;
   n++;
 }
@@ -845,6 +944,15 @@ bool processarGrupo(String conteudo) {
   if (deserializeJson(dados, conteudo)) {
     Serial.println("[GRUPO] erro ao ler o JSON");
     return false;
+  }
+
+  const char* nome = dados["dono"]["nome"] | "";
+
+  strlcpy(nomeUsuario, nome, sizeof(nomeUsuario));
+
+  char* espaco = strchr(nomeUsuario, ' ');
+  if (espaco != nullptr) {
+      *espaco = '\0';
   }
 
   Amigo novos[MAX_AMIGOS];
@@ -876,35 +984,50 @@ bool processarGrupo(String conteudo) {
 
 // Mapa em base64 -> bytes do bitmap.
 void processarMapa(String &conteudo) {
+  Serial.println("[MAPA] Iniciando processamento...");
+  Serial.printf("[MAPA] Base64 recebido: %d caracteres\n", conteudo.length());
+
   size_t tamanho = 0;
-  int resultado = mbedtls_base64_decode(mapa, TAMANHO_MAPA, &tamanho,
-                                        (const unsigned char*)conteudo.c_str(),
-                                        conteudo.length());
+
+  int resultado = mbedtls_base64_decode(
+    mapa,
+    TAMANHO_MAPA,
+    &tamanho,
+    (const unsigned char*)conteudo.c_str(),
+    conteudo.length()
+  );
 
   if (resultado != 0 || tamanho != TAMANHO_MAPA) {
-    Serial.printf("[MAPA] erro: veio %d bytes, esperava %d (bitmap de %dx%d)\n",
-                  (int)tamanho, TAMANHO_MAPA, MAPA_L, MAPA_A);
+    Serial.println("[MAPA] ERRO: tamanho ou formato incompatível!");
     return;
   }
 
   temMapa = true;
   preferencias.putBytes("mapa", mapa, TAMANHO_MAPA);
-  Serial.println("[MAPA] recebido e salvo");
-  if (telaAtual == TELA_MAPA) atualizarTela();
+
+  if (telaAtual == TELA_MAPA) {
+    atualizarTela();
+  } else {
+    Serial.println("[MAPA] Mapa salvo. Abra a tela MAPA para visualizar.");
+  }
 }
 
 void recebeuMensagem(String &topico, String &conteudo) {
   Serial.println("[MQTT] mensagem em " + topico);
 
+  String topicoAparelho = "/fg/" + idAparelho;
+
   // o "+" só vale no subscribe: aqui o tópico chega com o nome inteiro
-  if (topico.startsWith("/evento/grupo/")) {
+  if (topico == topicoAparelho) {
     if (processarGrupo(conteudo)) {
       preferencias.putString("grupoJson", conteudo);
       if (!ehAlerta(telaAtual)) atualizarTela();   // "Olá, <nome>!" e lista nova
     }
   }
   else if (topico == "evento/mapa") {
+    Serial.println("[MQTT] MAPAAAA Chegou");
     processarMapa(conteudo);
+    Serial.println("[MQTT] MAPAAAA feito");
   }
 }
 
@@ -921,8 +1044,8 @@ void manterRede() {
     Serial.println("[MQTT] conectando...");
     if (mqtt.connect(idAparelho.c_str(), MQTT_USUARIO, MQTT_SENHA)) {
       Serial.println("[MQTT] conectado!");
-      mqtt.subscribe("evento/mapa", 1);
-      mqtt.subscribe("/evento/grupo/+", 1);
+      mqtt.subscribe("evento/mapa", 0);
+      mqtt.subscribe("/fg/+", 0);
     }
   }
 }
@@ -976,6 +1099,7 @@ void lerGPS() {
   }
 }
 
+bool processarComandoMag(const String &linha);
 // ---------- Teste pelo Monitor Serial ----------
 //   "RX:1:64C800FFFF00"    -> como se a descida tivesse chegado pelo LoRa
 //   "-23.58750,-46.65850"  -> simula o meu GPS
@@ -984,6 +1108,8 @@ void lerSerialTeste() {
     String linha = Serial.readStringUntil('\n');   // espera até 5 s (setTimeout no setup)
     linha.trim();
     if (linha.length() == 0) return;
+
+    if (processarComandoMag(linha)) return;
 
     if (linha.startsWith("RX:")) {
       processarRespostaLora(linha);
@@ -1117,6 +1243,7 @@ void proximaTela(GFButton& b) {
 
 // Cima/baixo: troca o amigo (Grupo e Bússola).
 void apertouCima(GFButton& b) {
+  Serial.println("Apertou Cima");
   mostrarDirecao("CIMA");
   if (telaAtual != TELA_GRUPO && telaAtual != TELA_BUSSOLA) return;
   amigoAtual = (amigoAtual + numAmigos - 1) % numAmigos;
@@ -1181,10 +1308,210 @@ void verificarCentroSegurado() {
   }
 }
 
+// ---------- Bussola: aquisicao e calibracao verificaveis ----------
+bool escreverRegistro(int registrador, int valor) {
+  Wire.beginTransmission(ENDERECO_BUSSOLA);
+  Wire.write((uint8_t)registrador);
+  Wire.write((uint8_t)valor);
+  return Wire.endTransmission() == 0;
+}
+
+bool lerRegistro(uint8_t registrador, uint8_t &valor) {
+  Wire.beginTransmission(ENDERECO_BUSSOLA);
+  Wire.write(registrador);
+  if (Wire.endTransmission(false) != 0) return false;
+  if (Wire.requestFrom(ENDERECO_BUSSOLA, (uint8_t)1) != 1) return false;
+  valor = Wire.read();
+  return true;
+}
+
+bool iniciarBussola() {
+  uint8_t id = 0;
+  if (!lerRegistro(0x00, id)) {
+    Serial.println("[MAG] Nao respondeu no endereco 0x2C");
+    return false;
+  }
+  Serial.printf("[MAG] Chip ID: 0x%02X (QMC5883P esperado: 0x80)\n", id);
+  if (id != 0x80) return false;
+  // Registradores: exemplo oficial QMC5883P, revisao E.
+  return escreverRegistro(0x29, 0x06) &&
+         escreverRegistro(0x0B, 0x08) &&
+         escreverRegistro(0x0A, 0xCD);
+}
+
+void lerBussola() {
+  if (!temBussola || millis() - ultimaLeituraBussola < 100UL) return;
+  ultimaLeituraBussola = millis();
+
+  uint8_t status = 0;
+  if (!lerRegistro(0x09, status)) return;
+  if (status & 0x02) { // OVFL: descartar dado saturado
+    static unsigned long aviso = 0;
+    if (millis() - aviso > 3000UL) {
+      Serial.println("[MAG] OVFL: campo magnetico muito intenso; afaste imas/metais.");
+      aviso = millis();
+    }
+    return;
+  }
+  if ((status & 0x01) == 0) return; // DRDY: somente amostras novas
+
+  Wire.beginTransmission(ENDERECO_BUSSOLA);
+  Wire.write((uint8_t)0x01);
+  if (Wire.endTransmission(false) != 0) return;
+  if (Wire.requestFrom(ENDERECO_BUSSOLA, (uint8_t)6) != 6) return;
+  uint8_t b[6];
+  for (int i = 0; i < 6; i++) b[i] = (uint8_t)Wire.read();
+
+  magRawX = (int16_t)((uint16_t)b[0] | ((uint16_t)b[1] << 8));
+  magRawY = (int16_t)((uint16_t)b[2] | ((uint16_t)b[3] << 8));
+  magRawZ = (int16_t)((uint16_t)b[4] | ((uint16_t)b[5] << 8));
+  if (magRawX == INT16_MIN || magRawX == INT16_MAX ||
+      magRawY == INT16_MIN || magRawY == INT16_MAX) return;
+
+  ultimaMedicaoValida = millis();
+  if (magEmCalibracao) {
+    magMinX = min(magMinX, magRawX);
+    magMaxX = max(magMaxX, magRawX);
+    magMinY = min(magMinY, magRawY);
+    magMaxY = max(magMaxY, magRawY);
+    magAmostras++;
+    // A leitura do norte também funciona DURANTE a calibração.
+  }
+
+  float cx = ((float)magRawX - magOffsetX) * magEscalaX;
+  float cy = ((float)magRawY - magOffsetY) * magEscalaY;
+  if (hypotf(cx, cy) < 30.0f) return;
+
+  if (!magFiltroIniciado) {
+    campoX = cx; campoY = cy;
+    magFiltroIniciado = true;
+  } else {
+    // Reduz pequenas oscilações sem congelar o norte.
+    campoX = 0.82f * campoX + 0.18f * cx;
+    campoY = 0.82f * campoY + 0.18f * cy;
+  }
+  // X aponta para o topo do display; Y para a esquerda (placa da foto).
+  float headingMag = atan2f(campoY, campoX) * RAD_TO_DEG;
+  azimuteUsuario = magNormalizar360(headingMag + DECLINACAO_MAG + magReferencia);
+}
+
+// Monitor Serial: MAG | MAG INICIAR | MAG FIM | MAG REF 230 | MAG RESET
+bool processarComandoMag(const String &linha) {
+  String cmd = linha;
+  cmd.trim();
+  cmd.toUpperCase();
+  if (!cmd.startsWith("MAG")) return false;
+
+  if (cmd == "MAG") {
+    Serial.printf("[MAG] detectado=%d calibrado=%d girando=%d amostras=%u recente=%d\n",
+                  temBussola, magCalibrada, magEmCalibracao, magAmostras,
+                  ultimaMedicaoValida != 0 && millis() - ultimaMedicaoValida < 2000UL);
+    Serial.printf("[MAG] RAW X=%d Y=%d Z=%d; off X=%.1f Y=%.1f; escala X=%.3f Y=%.3f\n",
+                  magRawX, magRawY, magRawZ, magOffsetX, magOffsetY, magEscalaX, magEscalaY);
+    Serial.printf("[MAG] campo X=%.1f Y=%.1f rumo=%.1f correcao=%.1f\n",
+                  campoX, campoY, azimuteUsuario, magReferencia);
+    return true;
+  }
+  if (cmd == "MAG INICIAR") {
+    if (!temBussola) { Serial.println("[MAG] Sensor ausente."); return true; }
+    magEmCalibracao = true;
+    magCalibrada = false;
+    preferencias.putBool("magOK", false); // evita recarregar calibracao antiga
+    magFiltroIniciado = false;
+    magOffsetX = magOffsetY = 0.0f;
+    magEscalaX = magEscalaY = 1.0f;
+    magReferencia = 0.0f;
+    magAmostras = 0;
+    magMinX = magMinY = INT16_MAX;
+    magMaxX = magMaxY = INT16_MIN;
+    Serial.println("[MAG] Calibrando: aparelho HORIZONTAL, gire lentamente 2-3 voltas COMPLETAS. Depois MAG FIM.");
+    return true;
+  }
+  if (cmd == "MAG FIM") {
+    if (!magEmCalibracao) { Serial.println("[MAG] Use MAG INICIAR primeiro."); return true; }
+    magEmCalibracao = false;
+    float raioX = ((float)magMaxX - magMinX) * 0.5f;
+    float raioY = ((float)magMaxY - magMinY) * 0.5f;
+    if (magAmostras < 40 || raioX < 100.0f || raioY < 100.0f) {
+      Serial.printf("[MAG] Giro insuficiente ou interferencia. amostras=%u raioX=%.0f raioY=%.0f. Repita.\n", magAmostras, raioX, raioY);
+      return true;
+    }
+    if (raioX / raioY > 5.0f || raioY / raioX > 5.0f) {
+      Serial.println("[MAG] Escalas muito diferentes; suspeita de interferencia/campo local. Reposicione o sensor.");
+      return true;
+    }
+    magOffsetX = ((float)magMaxX + magMinX) * 0.5f;
+    magOffsetY = ((float)magMaxY + magMinY) * 0.5f;
+    float raioMedio = (raioX + raioY) * 0.5f;
+    magEscalaX = raioMedio / raioX;
+    magEscalaY = raioMedio / raioY;
+    magReferencia = 0.0f;
+    magFiltroIniciado = false;
+    magCalibrada = true;
+    preferencias.putFloat("magOX", magOffsetX);
+    preferencias.putFloat("magOY", magOffsetY);
+    preferencias.putFloat("magSX", magEscalaX);
+    preferencias.putFloat("magSY", magEscalaY);
+    preferencias.putFloat("magREF", magReferencia);
+    preferencias.putBool("magOK", true);
+    Serial.printf("[MAG] Calibrado! offsetX=%.1f offsetY=%.1f escalaX=%.3f escalaY=%.3f\n",
+                  magOffsetX, magOffsetY, magEscalaX, magEscalaY);
+    Serial.println("[MAG] Compare duas ou mais direcoes com o celular, longe de metais. Opcional MAG REF <graus>.");
+    return true;
+  }
+  if (cmd.startsWith("MAG REF ")) {
+    if (!bussolaPronta()) { Serial.println("[MAG] Aguarde uma leitura válida do magnetometro."); return true; }
+    String valor = cmd.substring(8);
+    valor.trim();
+    if (valor.length() == 0 || !(valor[0] >= '0' && valor[0] <= '9')) {
+      Serial.println("[MAG] Exemplo: MAG REF 230"); return true;
+    }
+    float referencia = valor.toFloat();
+    if (!isfinite(referencia) || referencia < 0.0f || referencia >= 360.0f) {
+      Serial.println("[MAG] Angulo fora de 0..359.9"); return true;
+    }
+    // Compensa apenas o alinhamento constante. NAO corrige distorcoes magneticas.
+    magReferencia = magNormalizar360(magReferencia + referencia - azimuteUsuario);
+    azimuteUsuario = referencia;
+    preferencias.putFloat("magREF", magReferencia);
+    Serial.printf("[MAG] Referencia ajustada: %.1f. Agora teste tambem em outra direcao!\n", magReferencia);
+    return true;
+  }
+  if (cmd == "MAG LOG ON") {
+    magLogAtivo = true;
+    Serial.println("[MAG] Log ligado. Mantenha o aparelho parado para verificar oscilacao.");
+    return true;
+  }
+  if (cmd == "MAG LOG OFF") {
+    magLogAtivo = false;
+    Serial.println("[MAG] Log desligado.");
+    return true;
+  }
+  if (cmd == "MAG RESET") {
+    magCalibrada = false;
+    magEmCalibracao = false;
+    magFiltroIniciado = false;
+    magReferencia = 0.0f;
+    magOffsetX = magOffsetY = 0.0f;
+    magEscalaX = magEscalaY = 1.0f;
+    preferencias.putBool("magOK", false);
+    preferencias.putFloat("magREF", 0.0f);
+    Serial.println("[MAG] Calibracao limpa. O norte segue funcionando com os valores brutos.");
+    return true;
+  }
+  Serial.println("[MAG] Comandos: MAG, MAG INICIAR, MAG FIM, MAG REF 230, MAG LOG ON/OFF, MAG RESET");
+  return true;
+}
+
 void setup() {
   Serial.begin(115200);
   while (!Serial && millis() < 3000) {}   // espera o USB, mas não trava se estiver na bateria
   Serial.setTimeout(5000);                // tempo para terminar de digitar um pacote de teste
+
+  Wire.begin(SDA_MAG, SCL_MAG);
+  Wire.setTimeOut(30); // evita travamento longo se houver falha I2C
+  temBussola = iniciarBussola();
+  Serial.println(temBussola ? "[BUSSOLA] encontrada" : "[BUSSOLA] nao respondeu");
 
   // identificação automática pelo MAC do ESP32 (código do colega)
   uint64_t mac = ESP.getEfuseMac();
@@ -1195,6 +1522,8 @@ void setup() {
   Serial.println("ID Aparelho: " + idAparelho);
 
   preferencias.begin("festival", false);
+  //preferencias.remove("grupoJson"); // Desvincular
+  carregarCalibracaoBussola();
   carregarSalvos();
 
   Serial1.setRxBufferSize(1024);          // o GPS continua mandando dados enquanto o e-paper atualiza
@@ -1208,6 +1537,7 @@ void setup() {
   botaoCentro.setPressHandler(apertouCentro);    // marca o início do toque
   botaoCentro.setReleaseHandler(soltouCentro);   // toque curto = ação da tela
 
+  SPI.begin(45, MISO, MOSI, 10);
   tela.init();
   tela.setRotation(3);
   tela.fillScreen(GxEPD_WHITE);
@@ -1242,13 +1572,34 @@ void loop() {
   manterRede();
 
   lerGPS();
+  lerBussola();
+  if (magLogAtivo && millis() - ultimaLinhaMag >= 1000UL) {
+    ultimaLinhaMag = millis();
+    Serial.printf("[MAG LOG] X=%d Y=%d Z=%d Rumo=%.1f valido=%d\n",
+                  magRawX, magRawY, magRawZ, azimuteUsuario, bussolaPronta());
+  }
   lerLora();
   lerSerialTeste();
   enviarPosicao();
   verificarAlertas();
 
-  // telas com dados: redesenha a cada 10 s (posições novas e "há X s")
-  if (telaAtual != TELA_INICIO && millis() - ultimoRedesenho > INTERVALO_REDESENHO) {
+  // Atualizacao da bussola: não depende do GPS nem de calibracao.
+  bool telaDeDirecao = (telaAtual == TELA_BUSSOLA || telaAtual == TELA_REUNIR ||
+                       telaAtual == TELA_SOS || telaAtual == TELA_CHAMADO);
+  float diffAngulo = 360.0f;
+  if (ultimoAzimuteDesenhado >= 0.0f) {
+    diffAngulo = fabsf(azimuteUsuario - ultimoAzimuteDesenhado);
+    if (diffAngulo > 180.0f) diffAngulo = 360.0f - diffAngulo;
+  }
+
+  if (bussolaPronta() && telaDeDirecao &&
+      millis() - ultimoRedesenho > 3000 && diffAngulo > 8.0f) {
+    ultimoAzimuteDesenhado = azimuteUsuario;
+    atualizarTela();
+  }
+  else if (telaAtual != TELA_INICIO &&
+           millis() - ultimoRedesenho > INTERVALO_REDESENHO) {
+    ultimoAzimuteDesenhado = azimuteUsuario;
     atualizarTela();
   }
 }
