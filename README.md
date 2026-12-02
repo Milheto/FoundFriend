@@ -107,20 +107,6 @@ O estado das conversas do bot fica nas data tables do n8n (`conversas` e `modos_
 
 ---
 
-## Pendências de integração
-
-Encontrei estes pontos ao cruzar os arquivos. O caminho **cadastro → vínculo → mapa** está fechado. O caminho **posição → amigos** ainda não fecha de ponta a ponta.
-
-1. **Identificador no uplink:** o aparelho envia `MEU_ID`, que é uma constante (`1`) no `main.cpp`, e o Node-RED grava esse valor como `id_cliente`. Todos os aparelhos aparecem como o cliente 1. O aparelho precisaria enviar o `id` do cliente que recebeu no vínculo.
-2. **Codificação do downlink:** a `function 2` do Node-RED tenta escrever `lat × 1.000.000` em 1 byte (`writeUInt8`). Isso dá erro para qualquer coordenada real. O firmware espera deslocamento em metros (`Y`, `X`) a partir de `LAT_NORTE`/`LON_OESTE`, como o README do Node-RED descreve.
-3. **Destino do downlink:**
-   - O tópico usa a variável `placa`, que não existe na mensagem.
-   - O SELECT traz os amigos de todos os aparelhos em uma mensagem só.
-   - É preciso separar uma mensagem por `id_placa`.
-4. **Tabela `placa_cliente`:** o Node-RED lê essa tabela, mas nenhum componente grava nela. O vínculo no n8n só publica no MQTT. O nó de vínculo do Admin poderia fazer esse `INSERT`.
-5. **Ordem das pessoas no downlink:** o firmware lê os blocos por posição (1º bloco = id 1, 2º = id 2...). Já a lista de amigos usa os `id` reais do banco (ex.: 68, 70), então os dois não se casam.
-
----
 
 ## Como rodar
 
