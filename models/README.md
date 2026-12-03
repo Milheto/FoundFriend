@@ -2,6 +2,32 @@
 
 ---
 
+## Esquemático
+
+![Esquemático da placa do FoundFriends](esquematico.png)
+
+O esquemático foi feito no **EasyEDA** e está dentro do `PCB.json` (seção 2). A imagem acima mostra a folha completa. Clique nela para ver em tamanho real.
+
+### Ligações principais
+
+| Módulo | Pino do módulo | Ligado em |
+|---|---|---|
+| **Tela e-paper 2,9"** (U3) | RES · SS · MOSI | GPIO15 · GPIO10 · GPIO11 |
+| | Busy · D/C · SCK | GPIO16 · GPIO14 · GPIO12 |
+| **LoRaWAN Radioenge** (U2) | TX_1 · RX_1 | GPIO41 · GPIO42 |
+| **GPS Adafruit Ultimate v3** (U6) | TX · RX | GPIO18 · GPIO17 |
+| **Bússola GY-271** (U7) | SDA · SCL | GPIO1 · GPIO2 |
+| **Joystick 5 direções** (SW1) | Cima · Baixo · Esquerda · Direita · Centro | GPIO38 · GPIO21 · GPIO40 · GPIO47 · GPIO39 |
+| | COM | GND |
+| **INA219** (P1) | SDA · SCL | GPIO1 · GPIO2 (mesmo I²C da bússola) |
+
+### Alimentação
+
+Bateria 18650 → **HW-373** (carregador com proteção) → **INA219** (Vin+ → Vin−, mede a corrente) → **conversor boost** (5 V) → **diodo 1N5819** → pino **5V0** do ESP32-S3.
+O ESP32-S3 gera os **3,3 V** (rede `VCC`) que alimentam a tela, a bússola, o GPS e o INA219.
+
+---
+
 ## Como Utilizar os Arquivos
 
 ### 1. Impressão 3D (`caixa.stl` e `tampa.stl`)
