@@ -6,9 +6,9 @@ Este README mostra **como as partes se conectam**. Os detalhes de cada parte est
 
 ## 🎬 Vídeo do projeto
 
-[![Assista ao vídeo do FoundFriends](https://img.youtube.com/vi/1_JyHhftvww/maxresdefault.jpg)]([https://www.youtube.com/watch?v=1_JyHhftvww])
+[![Assista ao vídeo do FoundFriends](https://img.youtube.com/vi/1_JyHhftvww/maxresdefault.jpg)](https://www.youtube.com/watch?v=1_JyHhftvww)
 
-**[Assistir ao vídeo]([https://www.youtube.com/watch?v=1_JyHhftvww])**: o problema, como o aparelho funciona e a demonstração das telas, do Reunir e do SOS.
+**[Assistir ao vídeo](https://www.youtube.com/watch?v=1_JyHhftvww)**: o problema, como o aparelho funciona e a demonstração das telas, do Reunir e do SOS.
 
 ---
 
