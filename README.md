@@ -4,6 +4,12 @@ Localizador de amigos para festivais. Cada pessoa usa um aparelho (ESP32 + LoRa 
 
 Este README mostra **como as partes se conectam**. Os detalhes de cada parte estão no README da pasta dela.
 
+## 🎬 Vídeo do projeto
+
+[![Assista ao vídeo do FoundFriends](https://img.youtube.com/vi/ID_DO_VIDEO/maxresdefault.jpg)]([https://www.youtube.com/watch?v=ID_DO_VIDEO](https://youtu.be/1_JyHhftvww))
+
+**[Assistir ao vídeo]([https://www.youtube.com/watch?v=ID_DO_VIDEO](https://youtu.be/1_JyHhftvww))**: o problema, como o aparelho funciona e a demonstração das telas, do Reunir e do SOS.
+
 ---
 
 ## Componentes
