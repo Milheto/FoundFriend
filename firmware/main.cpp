@@ -6,12 +6,29 @@
 #include <QRCodeGFX.h>
 #include <TinyGPS++.h>
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <Preferences.h>
 #include <MQTT.h>
 #include <ArduinoJson.h>
 #include <mbedtls/base64.h>
 #include <SPI.h>
 #include <Wire.h>
+#include <math.h>
+#include <stdint.h>
+
+// ================ DEMO MQTT MANUAL (MQTTX) ================
+// NUNCA gera ou publica coordenadas automaticamente.
+// Cada ESP somente recebe as mensagens que voce enviar pelo MQTTX.
+// Cada mensagem inclui o MAC da pessoa; se for o meu MAC, atualiza
+// minha bolinha; caso contrario, atualiza a bolinha do amigo.
+// 0: volta ao firmware original (GPS + LoRa reais).
+#define MODO_DEMO_MQTT 1
+
+// Mesmo grupo nos dois ESPs e no JSON do MQTTX.
+#define DEMO_GRUPO "FESTIVAL_GAGO_20261202"
+
+// Evita atualizar o e-paper mais de uma vez a cada 3 segundos.
+const unsigned long DEMO_REDRAW_MIN_MS = 3000UL;
 
 // ---------- Pinos ----------
 // e-paper: CS 10, DC 14, RST 15, BUSY 16 
@@ -142,11 +159,27 @@ const char* MQTT_SENHA    = "zowmad-tavQez";
 const unsigned long INTERVALO_REDE = 10000;   // tenta reconectar a cada 10 s, sem travar o resto
 
 WiFiClient conexao;
+WiFiClientSecure conexaoTLS;
 MQTTClient mqtt(7000);      // buffer grande: o mapa chega em base64 (~5000 caracteres)
 
 String idAparelho = "";     // gerado pelo MAC do ESP
 String idGrupo = "";
 String nomeGrupo = "";
+
+// ======= Dados usados APENAS no modo de simulacao manual =======
+String topicoDemoMQTT;
+bool telaDemoPendente = false;
+char macAmigosDemo[3][13] = {{0}}; // amigos chegam exclusivamente por MQTTX
+
+// Diagnostico de rede: confirmar conexao, assinatura e recebimento REAL.
+bool mqttAssinaturaOK = false;
+bool mqttUsandoTLS = true;
+unsigned int tentativasBroker = 0;
+unsigned long ultimoLogRede = 0;
+unsigned long ultimaMensagemPropriaRecebida = 0;
+unsigned long ultimaMensagemOutroRecebida = 0;
+unsigned long contadorMensagensRX = 0;
+unsigned long contadorMensagensOutros = 0;
 
 unsigned long ultimaTentativaRede = 0;
 
@@ -240,6 +273,9 @@ bool jaRecebeu(int i) {
 }
 
 bool conectado(int i) {
+  // No teste manual, uma unica mensagem MQTTX deve permanecer na tela ate voce
+  // atualizar ou limpar a posicao. Nao expirar apos 20 s sem novas mensagens.
+  if (MODO_DEMO_MQTT) return amigos[i].temPosicao;
   return jaRecebeu(i) && millis() - amigos[i].ultimoPacote < TEMPO_SEM_SINAL;
 }
 
@@ -305,6 +341,127 @@ void pixelParaCoord(int x, int y, double &lat, double &lon) {
   lat = LAT_NORTE - (double)(y - MAPA_Y) / MAPA_A * (LAT_NORTE - LAT_SUL);
 }
 
+// =============== DEMO: RECEBE DADOS MANUAIS DO MQTTX ===============
+// Nao gera posicoes, nao publica MQTT e nao utiliza GPS fisico ou LoRa.
+// O MAC impresso no Monitor Serial identifica qual mensagem e minha.
+void iniciarDemoMQTT() {
+  topicoDemoMQTT = String("/fg/demo/localizador/") + DEMO_GRUPO + "/posicao";
+  String nome = "ESP" + idAparelho.substring(idAparelho.length() - 4);
+  strlcpy(nomeUsuario, nome.c_str(), sizeof(nomeUsuario));
+  meuLat = 0.0;
+  meuLon = 0.0;
+  meuGpsValido = false; // a propria bolinha so aparece apos MQTTX informar meu MAC
+  numAmigos = 0;
+  amigoAtual = 0;
+  memset(macAmigosDemo, 0, sizeof(macAmigosDemo));
+  vinculado = true;
+  idGrupo = DEMO_GRUPO;
+  nomeGrupo = "Localizador MANUAL";
+  Serial.println("[DEMO MANUAL] Nao ha GPS, LoRa ou geracao automatica de posicoes.");
+  Serial.println("[DEMO MANUAL] Meu MAC: " + idAparelho);
+  Serial.println("[DEMO MANUAL] Publicar JSON pelo MQTTX no topico: " + topicoDemoMQTT);
+  Serial.println("[DEMO MANUAL] Envie uma msg com id=MEU_MAC e outra com id=MAC_DO_OUTRO_ESP.");
+  Serial.println("[DEMO MANUAL] Imagem do mapa: topico separado evento/mapa (bitmap Base64).");
+  Serial.println("[DEMO MANUAL] Atualizacao de bolinhas: reenvie UM JSON por vez no topico de posicao.");
+}
+
+// Recebe posicoes MANUAIS do MQTTX para mim ou para os amigos.
+void receberPosicaoDemo(const String &conteudo) {
+  JsonDocument doc;
+  DeserializationError erro = deserializeJson(doc, conteudo);
+  if (erro) { Serial.println("[MOCK RX] JSON invalido"); return; }
+
+  const char *grupo = doc["grupo"] | "";
+  const char *idOriginal = doc["id"] | "";
+  const char *nome = doc["nome"] | "ESP";
+  String idNormalizado = String(idOriginal);
+  idNormalizado.toUpperCase(); // MQTTX aceita letras minusculas no MAC
+  const char *id = idNormalizado.c_str();
+  if (strcmp(grupo, DEMO_GRUPO) != 0) {
+    Serial.printf("[MOCK RX IGNORADO] grupo='%s' esperado='%s'\n", grupo, DEMO_GRUPO);
+    return;
+  }
+  if (strlen(id) != 12) {
+    Serial.printf("[MQTTX IGNORADO] id '%s' precisa ter 12 caracteres hexadecimais (MAC)\n", id);
+    return;
+  }
+  for (int c = 0; c < 12; ++c) {
+    if (!((id[c] >= '0' && id[c] <= '9') ||
+          (id[c] >= 'A' && id[c] <= 'F'))) {
+      Serial.printf("[MQTTX IGNORADO] id '%s' nao e um MAC em hexadecimal\n", id);
+      return;
+    }
+  }
+  if (doc["lat"].isNull() || doc["lon"].isNull()) {
+    Serial.println("[MOCK RX IGNORADO] faltou lat/lon");
+    return;
+  }
+
+  double lat = doc["lat"].as<double>();
+  double lon = doc["lon"].as<double>();
+  if (!isfinite(lat) || !isfinite(lon) ||
+      lat > LAT_NORTE || lat < LAT_SUL || lon < LON_OESTE || lon > LON_LESTE) {
+    Serial.printf("[MQTTX IGNORADO] Fora do mapa lat=%.6f lon=%.6f\n", lat, lon);
+    return;
+  }
+
+  // Todos os dispositivos recebem TODAS as mensagens do mesmo topico.
+  // Apenas o ESP com este MAC trata a coordenada como sua propria.
+  if (idAparelho.equals(id)) {
+    meuLat = lat;
+    meuLon = lon;
+    meuGpsValido = true;
+    strlcpy(nomeUsuario, nome, sizeof(nomeUsuario));
+    ultimaMensagemPropriaRecebida = max(millis(), 1UL);
+    telaDemoPendente = true;
+    Serial.printf("[MQTTX EU] %s (%s): %.6f, %.6f -> minha bolinha\n",
+                  nomeUsuario, id, meuLat, meuLon);
+    return;
+  }
+
+  int indice = -1;
+  for (int i = 0; i < numAmigos; ++i) {
+    if (strcmp(macAmigosDemo[i], id) == 0) { indice = i; break; }
+  }
+  if (indice < 0) {
+    if (numAmigos < MAX_AMIGOS) {
+      indice = numAmigos++;
+    } else {
+      // Substitui uma entrada apenas se ela nao possui mais posicao.
+      for (int i = 0; i < numAmigos; ++i) {
+        if (!conectado(i)) { indice = i; break; }
+      }
+      if (indice < 0) { Serial.println("[MOCK RX] Limite de 3 amigos"); return; }
+    }
+    amigos[indice] = {};
+    strlcpy(macAmigosDemo[indice], id, sizeof(macAmigosDemo[indice]));
+    amigos[indice].id = indice + 2; // ID local de interface, NAO ID do LoRa
+    strlcpy(amigos[indice].nome, nome, sizeof(amigos[indice].nome));
+    amigoAtual = 0;
+  }
+
+  Amigo &a = amigos[indice];
+  strlcpy(a.nome, nome, sizeof(a.nome)); // atualiza nome se o MQTTX mudar
+  a.lat = lat; a.lon = lon;
+  a.temPosicao = true;
+  a.ultimoPacote = max(millis(), 1UL);
+  a.bateria = doc["bateria"] | 90;
+  int flag = doc["flag"] | 0;
+  int novoSOS = flag == ALERTA_SOS ? 1 : 0;
+  int novoReunir = flag == ALERTA_REUNIR ? 1 : 0;
+  if (novoSOS && !a.sos) {
+    a.sosDesde = millis(); a.sosDispensado = false;
+  }
+  if (novoReunir && !a.reunir) a.reunirDispensado = false;
+  a.sos = novoSOS;
+  a.reunir = novoReunir;
+  telaDemoPendente = true;
+  ultimaMensagemOutroRecebida = millis();
+  contadorMensagensOutros++;
+  Serial.printf("[MOCK RX OUTRO ESP] %s (%s): %.6f, %.6f | amigos=%d\n",
+                a.nome, id, lat, lon, numAmigos);
+}
+
 // ---------- Ponto de encontro (Reunir) ----------
 // Escolhido pelo grupo antes de receber os aparelhos, então é constante.
 // A posição é dada no desenho do mapa, em pixels: assim, se a área do festival
@@ -348,14 +505,16 @@ bool estaLivre(Caixa c) {
 }
 
 void escreverNome(const char* nome, int mx, int my) {
-  fontes.setFont(u8g2_font_helvB10_te);
+  // Fonte menor para os rotulos do mapa; nao muda as demais telas.
+  fontes.setFont(u8g2_font_5x7_tf);
   fontes.setFontMode(1);
   int l = fontes.getUTF8Width(nome);
-  int a = 13;
+  int a = 8;
 
-  //               direita   esquerda     acima        abaixo
-  int cx[4] = { mx + 8,  mx - 8 - l,  mx - l / 2,  mx - l / 2 };
-  int cy[4] = { my - 7,  my - 7,      my - 8 - a,  my + 8 };
+  // Preferir acima da bolinha, depois abaixo, direita e esquerda.
+  // Se houver conflito com outra bolinha/nome, tenta outra posicao.
+  int cx[4] = { mx - l / 2, mx - l / 2, mx + 8, mx - 8 - l };
+  int cy[4] = { my - 8 - a, my + 8, my - 5, my - 5 };
 
   Caixa escolhida;
   for (int i = 0; i < 4; i++) {
@@ -370,7 +529,7 @@ void escreverNome(const char* nome, int mx, int my) {
     }
   }
 
-  fontes.setCursor(escolhida.x, escolhida.y + 11);
+  fontes.setCursor(escolhida.x, escolhida.y + 7);
   fontes.print(nome);
   ocupar(escolhida.x, escolhida.y, escolhida.l, escolhida.a);
 }
@@ -392,8 +551,13 @@ void desenharCabecalho(const char* titulo) {
   fontes.print(titulo);
   tela.drawLine(0, 17, 296, 17, GxEPD_BLACK);
 
-  // aviso de GPS no cabeçalho enquanto não houver posição
-  if (!meuGpsValido) {
+  // Modo demonstracao usa coordenadas ficticias, nao um GPS real.
+  if (MODO_DEMO_MQTT) {
+    fontes.setFont(u8g2_font_helvR10_te);
+    fontes.setFontMode(1);
+    fontes.setCursor(152, 13);
+    fontes.print("MOCK");
+  } else if (!meuGpsValido) {
     fontes.setFont(u8g2_font_helvR10_te);
     fontes.setFontMode(1);
     fontes.setCursor(150, 13);
@@ -495,6 +659,18 @@ void desenharInicio() {
 void desenharGrupo() {
   char texto[32];
   char valor[16];
+  if (MODO_DEMO_MQTT && numAmigos == 0) {
+    fontes.setFont(u8g2_font_helvB12_te);
+    fontes.setCursor(18, 66);
+    if (WiFi.status() != WL_CONNECTED)
+      fontes.print("WiFi desconectado");
+    else if (!mqtt.connected())
+      fontes.print("MQTT desconectado");
+    else if (!mqttAssinaturaOK)
+      fontes.print("Falha ao assinar MQTT");
+    else
+      fontes.print("Aguardando outro ESP...");
+  }
 
   for (int i = 0; i < numAmigos; i++) {
     int y0 = 22 + i * 30;
@@ -690,6 +866,12 @@ void desenharNavegacao(const char* nome, bool temDados, bool perto,
 
 // ---------- Tela 4: Bússola ----------
 void desenharBussola() {
+  if (MODO_DEMO_MQTT && numAmigos == 0) {
+    desenharNavegacao("Aguardando MQTT", false, false, 0, 0,
+                      "sem amigos", NULL, 0, 0, 0);
+    desenharCabecalho("BUSSOLA");
+    return;
+  }
   Amigo a = amigos[amigoAtual];
 
   bool temDados = podeCalcular(amigoAtual);
@@ -865,8 +1047,9 @@ void processarDescida(String hex) {
                   totalBytes, BYTES_POR_PESSOA);
   }
 
-  for (int k = 0; k < totalPessoas && k < numAmigos; k++) {
-    int id = amigos[k].id;                      // 1º bloco = 1º amigo da lista
+  for (int k = 0; k < totalPessoas; k++) {
+    int id = k + 1;
+    if (id == MEU_ID) continue;                 // o meu bloco: já sei onde estou
 
     int inicio = k * BYTES_POR_PESSOA;
     int y = lerByteHex(hex, inicio);            // como no código do colega: Y primeiro
@@ -962,15 +1145,6 @@ bool processarGrupo(String conteudo) {
     adicionarPessoa(novos, n, m["id"] | 0, m["nome"] | "");
   }
 
-  // Ordena os amigos por id, na mesma ordem da descida do Node-RED
-  for (int i = 1; i < n; i++) {
-    for (int j = i; j > 0 && novos[j].id < novos[j - 1].id; j--) {
-      Amigo troca = novos[j];
-      novos[j] = novos[j - 1];
-      novos[j - 1] = troca;
-    }
-  }
-
   if (n == 0) {
     Serial.println("[GRUPO] nenhum amigo no grupo: mantive a lista antiga");
     return false;
@@ -1013,7 +1187,13 @@ void processarMapa(String &conteudo) {
   temMapa = true;
   preferencias.putBytes("mapa", mapa, TAMANHO_MAPA);
 
-  if (telaAtual == TELA_MAPA) {
+  // IMPORTANTE: esta funcao roda dentro do callback de MQTT.
+  // O e-paper eh lento; redesenhamos fora do callback, no loop(), para
+  // nao interromper o processamento das mensagens do broker.
+  if (MODO_DEMO_MQTT) {
+    telaDemoPendente = true;
+    Serial.println("[MAPA] Bitmap recebido e salvo. Redesenho agendado no loop.");
+  } else if (telaAtual == TELA_MAPA) {
     atualizarTela();
   } else {
     Serial.println("[MAPA] Mapa salvo. Abra a tela MAPA para visualizar.");
@@ -1021,8 +1201,21 @@ void processarMapa(String &conteudo) {
 }
 
 void recebeuMensagem(String &topico, String &conteudo) {
-  Serial.println("[MQTT] mensagem em " + topico);
+  // DEMO: todas as placas apenas ASSINAM o mesmo topico, identificadas pelo MAC.
+  if (MODO_DEMO_MQTT && topico == topicoDemoMQTT) {
+    contadorMensagensRX++;
+    Serial.printf("[MQTT RECEBEU] #%lu | topico correto | %u bytes\n",
+                  contadorMensagensRX, (unsigned int)conteudo.length());
+    receberPosicaoDemo(conteudo);
+    return;
+  }
+  if (MODO_DEMO_MQTT && topico != "evento/mapa") {
+    Serial.println("[MQTT RECEBEU OUTRO TOPICO] " + topico);
+  }
+  // A imagem de fundo do mapa continua podendo chegar por MQTT.
+  if (MODO_DEMO_MQTT && topico != "evento/mapa") return;
 
+  Serial.println("[MQTT] mensagem em " + topico);
   String topicoAparelho = "/fg/" + idAparelho;
 
   // o "+" só vale no subscribe: aqui o tópico chega com o nome inteiro
@@ -1041,27 +1234,98 @@ void recebeuMensagem(String &topico, String &conteudo) {
 
 // Chamada no loop. Diferente do código original, NÃO fica esperando a rede:
 // no evento quase não tem Wi-Fi, e a tela, o joystick e o LoRa não podem travar.
+// Node-RED utiliza TLS/8883. A demo tenta TLS primeiro e, se falhar,
+// tenta MQTT simples/1883 na reconexao seguinte. Assim sabemos exatamente
+// qual transporte o broker aceitou. setInsecure() e APENAS PARA DEMONSTRACAO:
+// em producao use um certificado CA valido em vez de desativar a verificacao.
+void configurarTransporteMQTT(bool usarTLS) {
+  mqttUsandoTLS = usarTLS;
+  if (usarTLS) {
+    conexaoTLS.setInsecure();
+    mqtt.begin(MQTT_SERVIDOR, 8883, conexaoTLS);
+  } else {
+    mqtt.begin(MQTT_SERVIDOR, 1883, conexao);
+  }
+  mqtt.onMessage(recebeuMensagem);
+  mqtt.setKeepAlive(60);
+  mqtt.setTimeout(5000);
+}
+
 void manterRede() {
-  mqtt.loop();
+  if (WiFi.status() != WL_CONNECTED) {
+    mqttAssinaturaOK = false;
+    if (millis() - ultimoLogRede >= 10000UL) {
+      ultimoLogRede = millis();
+      Serial.printf("[REDE] WiFi desconectado! SSID=%s status=%d\n",
+                    WIFI_NOME, (int)WiFi.status());
+    }
+    return;
+  }
+
+  if (mqtt.connected()) {
+    if (!mqtt.loop()) {
+      Serial.printf("[MQTT] loop falhou: lastError=%d returnCode=%d\n",
+                    (int)mqtt.lastError(), (int)mqtt.returnCode());
+    }
+    return;
+  }
+
+  mqttAssinaturaOK = false;
   if (millis() - ultimaTentativaRede < INTERVALO_REDE) return;
   ultimaTentativaRede = millis();
 
-  if (WiFi.status() != WL_CONNECTED) return;     // o Wi-Fi reconecta sozinho (setAutoReconnect)
+  // Alterna automaticamente: 8883 com TLS, depois 1883 sem TLS.
+  bool usarTLS = (tentativasBroker % 2U == 0U);
+  tentativasBroker++;
+  configurarTransporteMQTT(usarTLS);
+  Serial.printf("[REDE] WiFi OK IP=%s RSSI=%d dBm MAC=%s\n",
+                WiFi.localIP().toString().c_str(), WiFi.RSSI(), idAparelho.c_str());
+  Serial.printf("[MQTT] tentando %s:%d | TLS=%d | ClientID=%s\n",
+                MQTT_SERVIDOR, usarTLS ? 8883 : 1883,
+                usarTLS ? 1 : 0, idAparelho.c_str());
 
-  if (!mqtt.connected()) {
-    Serial.println("[MQTT] conectando...");
-    if (mqtt.connect(idAparelho.c_str(), MQTT_USUARIO, MQTT_SENHA)) {
-      Serial.println("[MQTT] conectado!");
-      mqtt.subscribe("evento/mapa", 0);
-      mqtt.subscribe("/fg/+", 0);
+  if (!mqtt.connect(idAparelho.c_str(), MQTT_USUARIO, MQTT_SENHA)) {
+    Serial.printf("[MQTT ERRO] conexao recusada/falhou: lastError=%d returnCode=%d\n",
+                  (int)mqtt.lastError(), (int)mqtt.returnCode());
+    return;
+  }
+  Serial.println("[MQTT] CONECTADO: " + String(usarTLS ? "TLS 8883" : "TCP 1883"));
+
+  if (MODO_DEMO_MQTT) {
+    mqttAssinaturaOK = mqtt.subscribe(topicoDemoMQTT.c_str(), 1);
+    Serial.printf("[MQTT SUBSCRIBE] %s => %s\n", topicoDemoMQTT.c_str(),
+                  mqttAssinaturaOK ? "OK" : "FALHOU");
+    if (!mqttAssinaturaOK) {
+      Serial.printf("[MQTT ERRO] subscribe: lastError=%d returnCode=%d\n",
+                    (int)mqtt.lastError(), (int)mqtt.returnCode());
+      mqtt.disconnect();
+      return;
     }
+    // MANTER O MAPA ORIGINAL: o bitmap do evento chega separadamente
+    // pelo topico evento/mapa, enquanto os JSONs posicionam as bolinhas.
+    bool inscricaoMapa = mqtt.subscribe("evento/mapa", 0);
+    Serial.printf("[MQTT SUBSCRIBE MAPA] evento/mapa => %s\n",
+                  inscricaoMapa ? "OK" : "FALHOU");
+    if (!inscricaoMapa) {
+      Serial.printf("[MQTT ERRO MAPA] lastError=%d returnCode=%d\n",
+                    (int)mqtt.lastError(), (int)mqtt.returnCode());
+    }
+    Serial.println("[MQTTX] Aguardando publicacoes manuais. Nenhum envio automatico.");
+    telaDemoPendente = true;
+  } else {
+    // Preserva os topicos do firmware real quando MODO_DEMO_MQTT=0.
+    mqtt.subscribe("evento/mapa", 0);
+    String topicoMeuGrupo = "/fg/" + idAparelho;
+    mqtt.subscribe(topicoMeuGrupo.c_str(), 0);
   }
 }
 
 // No início: recupera o grupo e o mapa salvos da última vez.
 void carregarSalvos() {
-  String grupoSalvo = preferencias.getString("grupoJson", "");
-  if (grupoSalvo != "") processarGrupo(grupoSalvo);
+  if (!MODO_DEMO_MQTT) {
+    String grupoSalvo = preferencias.getString("grupoJson", "");
+    if (grupoSalvo != "") processarGrupo(grupoSalvo);
+  }
 
   if (preferencias.getBytesLength("mapa") == TAMANHO_MAPA) {
     preferencias.getBytes("mapa", mapa, TAMANHO_MAPA);
@@ -1118,6 +1382,36 @@ void lerSerialTeste() {
     if (linha.length() == 0) return;
 
     if (processarComandoMag(linha)) return;
+    if (MODO_DEMO_MQTT) {
+      if (linha == "DEMO STATUS") {
+        Serial.println("[DEMO] Meu MAC: " + idAparelho + " topico: " + topicoDemoMQTT);
+        Serial.printf("[DEMO] WiFi=%d IP=%s RSSI=%d | MQTT=%d TLS=%d porta=%d inscricao=%d\n",
+                      WiFi.status() == WL_CONNECTED, WiFi.localIP().toString().c_str(),
+                      WiFi.RSSI(), mqtt.connected(), mqttUsandoTLS,
+                      mqttUsandoTLS ? 8883 : 1883, mqttAssinaturaOK);
+        Serial.printf("[DEMO] Eu %.6f %.6f; amigos=%d; recebidas=%lu; de outros=%lu\n",
+                      meuLat, meuLon, numAmigos, contadorMensagensRX,
+                      contadorMensagensOutros);
+        Serial.printf("[DEMO] Minha posicao chegou=%d | chegou amigo=%d\n",
+                      meuGpsValido,
+                      ultimaMensagemOutroRecebida != 0);
+        for (int i = 0; i < numAmigos; i++) {
+          Serial.printf("[DEMO] %s %.6f %.6f online=%d\n",
+                        amigos[i].nome, amigos[i].lat, amigos[i].lon, conectado(i));
+        }
+      } else if (linha == "DEMO LIMPAR") {
+        meuLat = meuLon = 0.0;
+        meuGpsValido = false;
+        numAmigos = 0;
+        amigoAtual = 0;
+        memset(macAmigosDemo, 0, sizeof(macAmigosDemo));
+        telaDemoPendente = true;
+        Serial.println("[DEMO] Posicoes locais apagadas. Reenvie os dois JSONs pelo MQTTX.");
+      } else {
+        Serial.println("[DEMO] Use DEMO STATUS, DEMO LIMPAR ou MAG.");
+      }
+      return;
+    }
 
     if (linha.startsWith("RX:")) {
       processarRespostaLora(linha);
@@ -1254,6 +1548,7 @@ void apertouCima(GFButton& b) {
   Serial.println("Apertou Cima");
   mostrarDirecao("CIMA");
   if (telaAtual != TELA_GRUPO && telaAtual != TELA_BUSSOLA) return;
+  if (numAmigos == 0) return;
   amigoAtual = (amigoAtual + numAmigos - 1) % numAmigos;
   pertoAtivo = false;
   atualizarTela();
@@ -1262,6 +1557,7 @@ void apertouCima(GFButton& b) {
 void apertouBaixo(GFButton& b) {
   mostrarDirecao("BAIXO");
   if (telaAtual != TELA_GRUPO && telaAtual != TELA_BUSSOLA) return;
+  if (numAmigos == 0) return;
   amigoAtual = (amigoAtual + 1) % numAmigos;
   pertoAtivo = false;
   atualizarTela();
@@ -1284,7 +1580,7 @@ void acaoCentro() {
     alternarChamado();                       // chama (ou cancela) o grupo
   }
   else if (telaAtual == TELA_INICIO) {
-    vinculado = !vinculado;
+    if (!MODO_DEMO_MQTT) vinculado = !vinculado;
     atualizarTela();
   }
   else if (telaAtual == TELA_GRUPO) {
@@ -1533,10 +1829,13 @@ void setup() {
   //preferencias.remove("grupoJson"); // Desvincular
   carregarCalibracaoBussola();
   carregarSalvos();
-
-  Serial1.setRxBufferSize(1024);          // o GPS continua mandando dados enquanto o e-paper atualiza
-  Serial1.begin(9600, SERIAL_8N1, RX_GPS, TX_GPS);
-  Serial2.begin(9600, SERIAL_8N1, RX_LORA, TX_LORA);
+  if (MODO_DEMO_MQTT) {
+    iniciarDemoMQTT();
+  } else {
+    Serial1.setRxBufferSize(1024);
+    Serial1.begin(9600, SERIAL_8N1, RX_GPS, TX_GPS);
+    Serial2.begin(9600, SERIAL_8N1, RX_LORA, TX_LORA);
+  }
 
   botaoEsquerda.setPressHandler(telaAnterior);
   botaoDireita.setPressHandler(proximaTela);
@@ -1558,15 +1857,15 @@ void setup() {
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_NOME, WIFI_SENHA);
-  mqtt.begin(MQTT_SERVIDOR, 1883, conexao);
-  mqtt.onMessage(recebeuMensagem);
-  mqtt.setKeepAlive(60);
+  configurarTransporteMQTT(true); // configura TLS 8883; fallback automatico para 1883
 
   atualizarTela();
 
-  Serial.println("Conectando...");
-  Serial2.println("AT+JOIN");
-  proximoEnvio = millis() + random(5000, 10000);
+  Serial.println("[REDE] Conectando ao WiFi; verifique no Serial mensagens [MQTT] e [MOCK].");
+  if (!MODO_DEMO_MQTT) {
+    Serial2.println("AT+JOIN");
+    proximoEnvio = millis() + random(5000, 10000);
+  }
 }
 
 void loop() {
@@ -1579,17 +1878,42 @@ void loop() {
 
   manterRede();
 
-  lerGPS();
+  // Demo MQTTX: coordenadas somente chegam via MQTT callback, nunca geradas aqui.
+  if (!MODO_DEMO_MQTT) lerGPS();
   lerBussola();
   if (magLogAtivo && millis() - ultimaLinhaMag >= 1000UL) {
     ultimaLinhaMag = millis();
     Serial.printf("[MAG LOG] X=%d Y=%d Z=%d Rumo=%.1f valido=%d\n",
                   magRawX, magRawY, magRawZ, azimuteUsuario, bussolaPronta());
   }
-  lerLora();
-  lerSerialTeste();
-  enviarPosicao();
+  if (!MODO_DEMO_MQTT) lerLora();
+  lerSerialTeste();  // na demo: MAG, DEMO STATUS e DEMO LIMPAR
+  if (!MODO_DEMO_MQTT) enviarPosicao();
   verificarAlertas();
+
+  // Desenha a mudanca recebida via MQTT (fora do callback), sem sobrecarregar e-paper.
+  if (MODO_DEMO_MQTT && telaDemoPendente &&
+      millis() - ultimoRedesenho > DEMO_REDRAW_MIN_MS &&
+      (telaAtual == TELA_MAPA || telaAtual == TELA_GRUPO ||
+       telaAtual == TELA_BUSSOLA || telaAtual == TELA_REUNIR)) {
+    telaDemoPendente = false;
+    if (telaAtual == TELA_MAPA) {
+      int x = 0, y = 0;
+      if (meuGpsValido && paraPixel(meuLat, meuLon, x, y)) {
+        Serial.printf("[MAPA REDESENHO] EU %s: pixel=(%d,%d) lat=%.6f lon=%.6f\n",
+                      nomeUsuario, x, y, meuLat, meuLon);
+      } else {
+        Serial.println("[MAPA REDESENHO] minha posicao ainda nao recebida pelo MQTTX");
+      }
+      for (int i = 0; i < numAmigos; i++) {
+        if (amigos[i].temPosicao && paraPixel(amigos[i].lat, amigos[i].lon, x, y)) {
+          Serial.printf("[MAPA REDESENHO] AMIGO %s: pixel=(%d,%d) lat=%.6f lon=%.6f\n",
+                        amigos[i].nome, x, y, amigos[i].lat, amigos[i].lon);
+        }
+      }
+    }
+    atualizarTela();
+  }
 
   // Atualizacao da bussola: não depende do GPS nem de calibracao.
   bool telaDeDirecao = (telaAtual == TELA_BUSSOLA || telaAtual == TELA_REUNIR ||
